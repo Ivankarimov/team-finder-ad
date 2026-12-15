@@ -87,7 +87,7 @@
 }
 
 .button p {
-    margin: 0;
+  margin: 0;
 }
 
 .avatar {
@@ -164,4 +164,22 @@
 .sidebar-overlay.show {
   opacity: 1;
   pointer-events: auto;
+}
+
+.logout-button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 0;
+  border: none;
+  background: transparent;
+  color: #e7000b;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.logout-button:hover {
+  opacity: 0.8;
 }
