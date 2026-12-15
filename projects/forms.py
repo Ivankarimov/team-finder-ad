@@ -1,0 +1,50 @@
+from django import forms
+
+from .models import Project, ProjectMembership
+
+
+class ProjectForm(forms.ModelForm):
+    status = forms.ChoiceField(
+        label="Статус проекта",
+        choices=[
+            (Project.Status.OPEN, "Открыт"),
+            (Project.Status.CLOSED, "Закрыт"),
+        ],
+        initial=Project.Status.OPEN,
+    )
+
+    class Meta:
+        model = Project
+        fields = (
+            "title",
+            "description",
+            "status",
+        )
+
+        labels = {
+            "title": "Название проекта",
+            "description": "Описание проекта",
+        }
+
+        widgets = {
+            "title": forms.TextInput(
+                attrs={
+                    "placeholder": "Введите название проекта",
+                    "maxlength": 200,
+                }
+            ),
+            "description": forms.Textarea(
+                attrs={
+                    "placeholder": "Расскажите о вашем проекте",
+                    "rows": 8,
+                }
+            ),
+        }
+
+
+class ProjectJoinForm(forms.Form):
+    role = forms.ChoiceField(
+        label="Ваша роль в проекте",
+        choices=ProjectMembership.Role.choices,
+        initial=ProjectMembership.Role.OTHER,
+    )

@@ -1,7 +1,13 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}{% if is_edit %}Редактирование проекта{% else %}Создание проекта{% endif %}{% endblock %}
+{% block title %}
+    {% if is_edit %}
+        Редактирование проекта
+    {% else %}
+        Создание проекта
+    {% endif %}
+{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'css/auth.css' %}">
@@ -11,44 +17,83 @@
 
 {% block content %}
 <div class="project-create-container">
-  <h2 class="form-title">{% if is_edit %}Редактирование проекта{% else %}Создание проекта{% endif %}</h2>
-  <form method="post" class="project-create-form">
-    {% csrf_token %}
 
-    <div class="form-field">
-      {{ form.name.label_tag }}
-      {{ form.name }}
-    </div>
+    <h2 class="form-title">
 
-    <div class="form-field">
-      {{ form.description.label_tag }}
-      {{ form.description }}
-    </div>
+        {% if is_edit %}
+            Редактирование проекта
+        {% else %}
+            Создание проекта
+        {% endif %}
 
-    <div class="form-field">
-      {{ form.github_url.label_tag }}
-      {{ form.github_url }}
-    </div>
+    </h2>
 
-    <div class="form-field">
-      {{ form.status.label_tag }}
-      {{ form.status }}
-    </div>
+    <form method="post"
+          class="project-create-form">
 
-    {% if form.errors %}
-    <div class="form-errors">
-      {% for field, errors in form.errors.items %}
-      {% for error in errors %}
-      <p>{{ error }}</p>
-      {% endfor %}
-      {% endfor %}
-    </div>
-    {% endif %}
+        {% csrf_token %}
 
-    <div class="form-actions">
-      <a href="/" class="cancel-button">Отмена</a>
-      <button type="submit" class="save-button">{% if is_edit %}Сохранить{% else %}Опубликовать{% endif %}</button>
-    </div>
-  </form>
+        <div class="form-field">
+            {{ form.title.label_tag }}
+            {{ form.title }}
+        </div>
+
+        <div class="form-field">
+            {{ form.description.label_tag }}
+            {{ form.description }}
+        </div>
+
+        <div class="form-field">
+            {{ form.status.label_tag }}
+            {{ form.status }}
+        </div>
+
+        {% if form.errors %}
+
+        <div class="form-errors">
+
+            {% for field, errors in form.errors.items %}
+                {% for error in errors %}
+                    <p>{{ error }}</p>
+                {% endfor %}
+            {% endfor %}
+
+        </div>
+
+        {% endif %}
+
+        <div class="form-actions">
+
+            {% if is_edit %}
+
+                <a href="{% url 'projects:detail' project.pk %}"
+                   class="cancel-button">
+                    Отмена
+                </a>
+
+            {% else %}
+
+                <a href="{% url 'projects:list' %}"
+                   class="cancel-button">
+                    Отмена
+                </a>
+
+            {% endif %}
+
+            <button type="submit"
+                    class="save-button">
+
+                {% if is_edit %}
+                    Сохранить изменения
+                {% else %}
+                    Опубликовать
+                {% endif %}
+
+            </button>
+
+        </div>
+
+    </form>
+
 </div>
 {% endblock %}
