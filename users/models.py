@@ -1,6 +1,18 @@
+from django.core.validators import RegexValidator
 from django.db import models
 from django.contrib.auth.base_user import BaseUserManager
 from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin
+
+
+phone_validator = RegexValidator(
+    regex=r"^\+?[0-9][0-9 ()-]{5,19}$",
+    message="Введите корректный номер телефона.",
+)
+
+github_validator = RegexValidator(
+    regex=r"^https://github\.com/[a-zA-Z0-9-]+/?$",
+    message="Введите ссылку на профиль GitHub.",
+)
 
 
 class UserManager(BaseUserManager):
@@ -52,7 +64,23 @@ class User(AbstractBaseUser, PermissionsMixin):
     first_name = models.CharField(max_length=150)
     last_name = models.CharField(max_length=150)
 
-    phone = models.CharField(max_length=20, blank=True)
+    about = models.TextField(
+        max_length=1000,
+        blank=True,
+    )
+
+    phone = models.CharField(
+        max_length=20,
+        blank=True,
+        validators=[phone_validator],
+    )
+
+    github_url = models.URLField(
+        max_length=255,
+        blank=True,
+        validators=[github_validator],
+    )
+
     avatar = models.ImageField(
         upload_to="avatars/",
         blank=True,

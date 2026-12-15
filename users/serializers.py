@@ -4,7 +4,10 @@ from .models import User, Skill
 
 
 class PublicUserSerializer(serializers.ModelSerializer):
-    skills = serializers.StringRelatedField(many=True, read_only=True)
+    skills = serializers.StringRelatedField(
+        many=True,
+        read_only=True,
+    )
 
     class Meta:
         model = User
@@ -12,6 +15,8 @@ class PublicUserSerializer(serializers.ModelSerializer):
             "id",
             "first_name",
             "last_name",
+            "about",
+            "github_url",
             "avatar",
             "skills",
             "date_joined",
@@ -20,7 +25,10 @@ class PublicUserSerializer(serializers.ModelSerializer):
 
 
 class UserProfileSerializer(serializers.ModelSerializer):
-    skills = serializers.StringRelatedField(many=True, read_only=True)
+    skills = serializers.StringRelatedField(
+        many=True,
+        read_only=True,
+    )
 
     class Meta:
         model = User
@@ -29,7 +37,9 @@ class UserProfileSerializer(serializers.ModelSerializer):
             "email",
             "first_name",
             "last_name",
+            "about",
             "phone",
+            "github_url",
             "avatar",
             "skills",
             "date_joined",
@@ -40,6 +50,14 @@ class UserProfileSerializer(serializers.ModelSerializer):
             "skills",
             "date_joined",
         )
+
+    def validate_avatar(self, avatar):
+        if avatar and avatar.size > 5 * 1024 * 1024:
+            raise serializers.ValidationError(
+                "Размер изображения не должен превышать 5 МБ."
+            )
+
+        return avatar
 
 
 class SkillSerializer(serializers.ModelSerializer):

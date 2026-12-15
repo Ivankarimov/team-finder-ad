@@ -2,11 +2,19 @@ from django.contrib.auth import login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm
 from django.db import IntegrityError, transaction
-from django.shortcuts import redirect, render
+from django.db.models import Count, Q
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
-from django.views.decorators.http import require_http_methods, require_POST
+from django.views.decorators.http import (
+    require_GET,
+    require_http_methods,
+    require_POST,
+)
 
-from .forms import LoginForm, RegisterForm
+from projects.models import Project, ProjectMembership
+
+from .forms import LoginForm, ProfileEditForm, RegisterForm
+from .models import User
 
 
 @require_http_methods(["GET", "POST"])
@@ -93,10 +101,78 @@ def change_password_view(request):
         user = form.save()
         update_session_auth_hash(request, user)
 
-        return redirect(f"/users/{user.pk}/")
+        return redirect(
+            "users:profile",
+            pk=user.pk,
+        )
 
     return render(
         request,
         "users/change_password.html",
+        {"form": form},
+    )
+
+
+@require_GET
+def profile_view(request, pk):
+    profile_user = get_object_or_404(
+        User.objects.filter(
+            is_active=True,
+        ).prefetch_related("skills"),
+        pk=pk,
+    )
+
+    is_owner = (
+        request.user.is_authenticated
+        and request.user.pk == profile_user.pk
+    )
+
+    projects = profile_user.owned_projects.all()
+
+    if not is_owner:
+        projects = projects.exclude(
+            status=Project.Status.DRAFT,
+        )
+
+    projects = projects.annotate(
+        participants_count=Count(
+            "memberships",
+            filter=Q(
+                memberships__status=ProjectMembership.Status.ACCEPTED,
+            ),
+        )
+    ).order_by("-created_at")
+
+    return render(
+        request,
+        "users/user-details.html",
+        {
+            "profile_user": profile_user,
+            "projects": projects,
+            "is_owner": is_owner,
+        },
+    )
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def edit_profile_view(request):
+    form = ProfileEditForm(
+        data=request.POST if request.method == "POST" else None,
+        files=request.FILES if request.method == "POST" else None,
+        instance=request.user,
+    )
+
+    if request.method == "POST" and form.is_valid():
+        form.save()
+
+        return redirect(
+            "users:profile",
+            pk=request.user.pk,
+        )
+
+    return render(
+        request,
+        "users/edit_profile.html",
         {"form": form},
     )

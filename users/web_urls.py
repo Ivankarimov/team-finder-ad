@@ -2,8 +2,10 @@ from django.urls import path
 
 from .web_views import (
     change_password_view,
+    edit_profile_view,
     login_view,
     logout_view,
+    profile_view,
     register_view,
 )
 
@@ -18,5 +20,15 @@ urlpatterns = [
         "change-password/",
         change_password_view,
         name="change-password",
+    ),
+    path(
+        "edit-profile/",
+        edit_profile_view,
+        name="edit-profile",
+    ),
+    path(
+        "<int:pk>/",
+        profile_view,
+        name="profile",
     ),
 ]

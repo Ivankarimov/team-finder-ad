@@ -9,106 +9,170 @@
 <link rel="stylesheet" href="{% static 'css/skills.css' %}">
 {% endblock %}
 
-{% with page_id="profile" %}
+{% block page_id %}profile{% endblock %}
+
 {% block content %}
 <div class="profile-container">
+
     <div class="profile-header">
         <div class="profile-info">
-            {% if user.avatar %}
-                <img src="{{ user.avatar.url }}" alt="Аватар" class="profile-avatar">
+
+            {% if profile_user.avatar %}
+                <img src="{{ profile_user.avatar.url }}"
+                     alt="Аватар"
+                     class="profile-avatar">
             {% else %}
-                <img src="{% static 'images/default-avatar.png' %}" alt="Аватар по умолчанию" class="profile-avatar">
+                <img src="{% static 'images/default-avatar.png' %}"
+                     alt="Аватар по умолчанию"
+                     class="profile-avatar">
             {% endif %}
+
             <div class="profile-details">
-                <h2 class="profile-name">{{ user.name }} {{ user.surname }}</h2>
+
+                <h2 class="profile-name">
+                    {{ profile_user.first_name }}
+                    {{ profile_user.last_name }}
+                </h2>
+
                 <p class="profile-description">
-                    {{ user.about|default:"Описание профиля пока не добавлено." }}
+                    {{ profile_user.about|default:"Описание профиля пока не добавлено." }}
                 </p>
+
                 <div class="profile-contacts">
-                    {% if user.email %}
-                    <span>{% include 'includes/svg/email.html' %} {{ user.email }}</span>
-                    {% endif %}
-                    {% if user.phone %}
-                    <span>{% include 'includes/svg/phone.html' %} {{ user.phone }}</span>
-                    {% endif %}
-                    {% if user.github_url %}
-                    <span>{% include 'includes/svg/github.html' %}
-                        <a href="{{ user.github_url }}" target="_blank">GitHub</a>
+
+                    {% if profile_user.email %}
+                    <span>
+                        {% include 'includes/svg/email.html' %}
+                        {{ profile_user.email }}
                     </span>
                     {% endif %}
+
+                    {% if profile_user.phone %}
+                    <span>
+                        {% include 'includes/svg/phone.html' %}
+                        {{ profile_user.phone }}
+                    </span>
+                    {% endif %}
+
+                    {% if profile_user.github_url %}
+                    <span>
+                        {% include 'includes/svg/github.html' %}
+
+                        <a href="{{ profile_user.github_url }}"
+                           target="_blank"
+                           rel="noopener noreferrer">
+                            GitHub
+                        </a>
+                    </span>
+                    {% endif %}
+
                 </div>
             </div>
         </div>
+
         <div class="profile-actions">
+
             <a href="#"
                class="black-button black-button-share share-button"
-               data-url="/users/{{ user.id }}">
+               data-url="{% url 'users:profile' profile_user.pk %}">
                 {% include 'includes/svg/share.html' %}
             </a>
-            {% if request.user.id == user.id %}
-            <a href="/users/edit-profile" class="black-button">
+
+            {% if is_owner %}
+
+            <a href="{% url 'users:edit-profile' %}"
+               class="black-button">
                 {% include 'includes/svg/pen.html' %}
                 Редактировать
             </a>
-            <a href="/projects/create-project" class="black-button">
+
+            <a href="/projects/create-project"
+               class="black-button">
                 {% include 'includes/svg/plus.html' %}
                 Добавить проект
             </a>
+
             {% endif %}
+
         </div>
     </div>
 
     <h3>Навыки</h3>
+
     <div class="profile-skills">
-        <div id="skills-container" class="skills-container" data-user-id="{{ user.id }}">
-            {% for skill in user.skills.all %}
-                <span class="skill-chip" data-id="{{ skill.id }}">
+        <div id="skills-container"
+             class="skills-container"
+             data-user-id="{{ profile_user.pk }}">
+
+            {% for skill in profile_user.skills.all %}
+
+                <span class="skill-chip"
+                      data-id="{{ skill.id }}">
                     {{ skill.name }}
-                    {% if request.user.id == user.id %}
-                        <button type="button" class="remove-skill-btn" aria-label="Удалить" title="Удалить">×</button>
-                    {% endif %}
                 </span>
+
             {% empty %}
-                <span class="skill-empty">Навыки не указаны</span>
+
+                <span class="skill-empty">
+                    Навыки не указаны
+                </span>
+
             {% endfor %}
 
-            {% if request.user.id == user.id %}
-                <button type="button" id="add-skill-btn" class="add-skill-btn">+ Добавить навык</button>
-            {% endif %}
-        </div>
-        <div id="skill-input-wrapper" class="skill-input-wrapper hidden">
-            <input type="text" id="skill-input" placeholder="Введите навык..." autocomplete="off"/>
-            <ul id="skill-suggestions" class="skill-suggestions hidden"></ul>
         </div>
     </div>
 
-    <h3>Проекты ({{ user.owned_projects.all|length }})</h3>
+    <h3>Проекты ({{ projects|length }})</h3>
 
     <div class="collapsed-project-grid">
-        {% for project in user.owned_projects.all %}
+
+        {% for project in projects %}
+
         <div class="collapsed-project-card">
+
             <div class="collapsed-project-card-header">
-                <h4><a href="/projects/{{ project.id }}">{{ project.name }}</a></h4>
+
+                <h4>
+                    <a href="/projects/{{ project.id }}">
+                        {{ project.title }}
+                    </a>
+                </h4>
+
                 <span class="project-status-black">
-                    {% if project.status == "open" %}
+
+                    {% if project.status == "OPEN" %}
                         Открыт
-                    {% elif project.status == "closed" %}
+                    {% elif project.status == "CLOSED" %}
                         Закрыт
                     {% else %}
-                        {{ project.status }}
+                        Черновик
                     {% endif %}
+
                 </span>
             </div>
+
             <div class="collapsed-project-card-body">
+
                 <div class="collapsed-project-card-description">
-                    <p class="project-card-description">{{ project.description|truncatechars:150 }}</p>
+                    <p class="project-card-description">
+                        {{ project.description|truncatechars:150 }}
+                    </p>
                 </div>
+
                 <div class="collapsed-project-card-footer">
-                    <p class="project-date">{{ project.created_at|date:"d.m.Y" }}</p>
-                    {% with count=project.participants.count %}
+
+                    <p class="project-date">
+                        {{ project.created_at|date:"d.m.Y" }}
+                    </p>
+
+                    {% with count=project.participants_count %}
+
                     <div class="project-participants">
+
                         {% include 'includes/svg/participants.html' %}
+
                         {{ count }}
+
                         {% if count|add:'-11'|divisibleby:100 or count|add:'-12'|divisibleby:100 or count|add:'-13'|divisibleby:100 or count|add:'-14'|divisibleby:100 %}
                             участников
                         {% elif count|add:'-1'|divisibleby:10 %}
@@ -118,15 +182,21 @@
                         {% else %}
                             участников
                         {% endif %}
+
                     </div>
+
                     {% endwith %}
+
                 </div>
             </div>
         </div>
+
         {% empty %}
+
         <p>Пока нет проектов</p>
+
         {% endfor %}
+
     </div>
 </div>
 {% endblock %}
-{% endwith %}

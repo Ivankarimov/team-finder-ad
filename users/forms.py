@@ -112,3 +112,67 @@ class LoginForm(forms.Form):
 
     def get_user(self):
         return self.user
+
+
+class ProfileEditForm(forms.ModelForm):
+    class Meta:
+        model = User
+        fields = (
+            "first_name",
+            "last_name",
+            "about",
+            "phone",
+            "github_url",
+            "avatar",
+        )
+
+        labels = {
+            "first_name": "Имя",
+            "last_name": "Фамилия",
+            "about": "О себе",
+            "phone": "Телефон",
+            "github_url": "GitHub",
+            "avatar": "Аватар",
+        }
+
+        widgets = {
+            "first_name": forms.TextInput(
+                attrs={"placeholder": "Введите имя"}
+            ),
+            "last_name": forms.TextInput(
+                attrs={"placeholder": "Введите фамилию"}
+            ),
+            "about": forms.Textarea(
+                attrs={
+                    "placeholder": "Расскажите о себе",
+                    "rows": 5,
+                }
+            ),
+            "phone": forms.TextInput(
+                attrs={
+                    "placeholder": "+7 (999) 123-45-67",
+                    "type": "tel",
+                }
+            ),
+            "github_url": forms.URLInput(
+                attrs={
+                    "placeholder": "https://github.com/username",
+                }
+            ),
+            "avatar": forms.FileInput(
+                attrs={
+                    "accept": "image/*",
+                    "style": "display: none;",
+                }
+            ),
+        }
+
+    def clean_avatar(self):
+        avatar = self.cleaned_data.get("avatar")
+
+        if avatar and avatar.size > 5 * 1024 * 1024:
+            raise forms.ValidationError(
+                "Размер изображения не должен превышать 5 МБ."
+            )
+
+        return avatar
