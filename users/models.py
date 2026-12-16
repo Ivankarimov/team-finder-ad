@@ -5,6 +5,7 @@ from django.contrib.auth.base_user import BaseUserManager
 from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin
 
 
+from .avatars import generate_avatar
 from .validators import normalize_phone
 
 github_validator = RegexValidator(
@@ -122,7 +123,16 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     def save(self, *args, **kwargs):
         self.phone = normalize_phone(self.phone)
-        return super().save(*args, **kwargs)
+        if not self._state.adding or self.avatar:
+            return super().save(*args, **kwargs)
+
+        avatar = generate_avatar(self.first_name)
+        self.avatar.save(avatar.name, avatar, save=False)
+        try:
+            return super().save(*args, **kwargs)
+        except Exception:
+            self.avatar.delete(save=False)
+            raise
 
     def __str__(self):
         return self.email
