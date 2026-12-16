@@ -47,7 +47,6 @@ class ProjectListCreateView(APIView):
     def get(self, request):
         projects = (
             Project.objects
-            .select_related("owner")
             .prefetch_related("required_skills")
             .order_by("-created_at")
         )
@@ -111,7 +110,6 @@ class ProjectDetailView(APIView):
     def get_queryset(self):
         return (
             Project.objects
-            .select_related("owner")
             .prefetch_related("required_skills")
         )
 

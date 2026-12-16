@@ -221,7 +221,6 @@ def get_project_members(project):
             project=project,
             status=ProjectMembership.Status.ACCEPTED,
         )
-        .select_related("user")
         .order_by("joined_at")
     )
 

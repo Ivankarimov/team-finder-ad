@@ -45,6 +45,8 @@ class UserSearchView(ListAPIView):
     def get_queryset(self):
         queryset = User.objects.filter(
             is_active=True,
+        ).only(
+            "first_name", "last_name", "about", "github_url", "avatar", "date_joined",
         ).prefetch_related("skills")
 
         search = self.request.query_params.get("search", "").strip()

@@ -14,7 +14,7 @@ def participants_view(request):
 
     participants = User.objects.filter(
         is_active=True,
-    ).order_by(
+    ).only("first_name", "last_name", "avatar", "about").order_by(
         "-date_joined",
         "-id",
     )

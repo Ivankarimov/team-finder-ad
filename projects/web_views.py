@@ -70,7 +70,7 @@ def render_project_details(
     )
 
     members = list(
-        get_project_members(project)
+        get_project_members(project).select_related("user")
     )
 
     is_member = (
@@ -124,6 +124,10 @@ def project_list_view(request):
             status=Project.Status.DRAFT,
         )
         .select_related("owner")
+        .only(
+            "title", "description", "status", "created_at",
+            "owner__avatar", "owner__first_name", "owner__last_name",
+        )
         .annotate(
             participants_count=Count(
                 "memberships",
