@@ -164,12 +164,19 @@ def edit_profile_view(request):
     )
 
     if request.method == "POST" and form.is_valid():
-        form.save()
-
-        return redirect(
-            "users:profile",
-            pk=request.user.pk,
-        )
+        try:
+            with transaction.atomic():
+                form.save()
+        except IntegrityError:
+            others = User.objects.exclude(pk=request.user.pk)
+            if others.filter(email__iexact=request.user.email).exists():
+                form.add_error("email", "Пользователь с таким email уже существует.")
+            elif request.user.phone and others.filter(phone=request.user.phone).exists():
+                form.add_error("phone", "Этот номер телефона уже используется.")
+            else:
+                raise
+        else:
+            return redirect("users:profile", pk=request.user.pk)
 
     return render(
         request,

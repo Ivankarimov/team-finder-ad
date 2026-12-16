@@ -150,30 +150,67 @@ class UserProfileTests(TestCase):
                 value,
             )
 
-    def test_cannot_change_email_through_profile_form(self):
+    def test_change_email_requires_current_password(self):
         self.client.force_login(self.user)
+        for password in ("", "wrong"):
+            with self.subTest(password_supplied=bool(password)):
+                response = self.client.post(self.edit_url, {
+                    **self.profile_data,
+                    "email": "changed@example.com",
+                    "current_password": password,
+                })
+                self.assertIn("current_password", response.context["form"].errors)
+                self.user.refresh_from_db()
+                self.assertEqual(self.user.email, "profile@example.com")
+                self.assertEqual(self.user.first_name, "Ivan")
 
-        original_email = self.user.email
-
-        response = self.client.post(
-            self.edit_url,
-            {
-                **self.profile_data,
-                "email": "changed@example.com",
-            },
-        )
-
-        self.assertRedirects(
-            response,
-            self.profile_url,
-        )
-
+    def test_change_email_and_login(self):
+        self.client.force_login(self.user)
+        response = self.client.post(self.edit_url, {
+            **self.profile_data,
+            "email": "Changed@Example.com",
+            "current_password": "SecurePass!2026",
+        })
+        self.assertRedirects(response, self.profile_url)
         self.user.refresh_from_db()
+        self.assertEqual(self.user.email, "changed@example.com")
+        self.assertTrue(self.client.get(self.profile_url).context["is_owner"])
+        self.client.logout()
+        self.assertFalse(self.client.login(email="profile@example.com", password="SecurePass!2026"))
+        self.assertTrue(self.client.login(email=self.user.email, password="SecurePass!2026"))
 
-        self.assertEqual(
-            self.user.email,
-            original_email,
+    def test_email_validation(self):
+        self.client.force_login(self.user)
+        for email in ("", "invalid", self.other_user.email.upper()):
+            with self.subTest(email=email):
+                response = self.client.post(self.edit_url, {
+                    **self.profile_data,
+                    "email": email,
+                    "current_password": "SecurePass!2026",
+                })
+                self.assertIn("email", response.context["form"].errors)
+                self.user.refresh_from_db()
+                self.assertEqual(self.user.email, "profile@example.com")
+
+    def test_unchanged_email_does_not_require_password(self):
+        self.client.force_login(self.user)
+        response = self.client.post(
+            self.edit_url, {**self.profile_data, "email": self.user.email}
         )
+        self.assertRedirects(response, self.profile_url)
+
+    def test_api_email_remains_read_only(self):
+        self.client.force_login(self.user)
+        response = self.client.patch(
+            reverse("my-profile"),
+            {"email": "changed@example.com", "current_password": "SecurePass!2026"},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["email"], self.user.email)
+        self.assertNotIn("current_password", response.json())
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.email, "profile@example.com")
 
     def test_cannot_edit_other_user(self):
         self.client.force_login(self.user)

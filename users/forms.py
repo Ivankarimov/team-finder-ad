@@ -116,12 +116,21 @@ class LoginForm(forms.Form):
 
 
 class ProfileEditForm(forms.ModelForm):
+    email = forms.EmailField(label="Email", required=False)
+    current_password = forms.CharField(
+        label="Текущий пароль для смены email",
+        required=False,
+        strip=False,
+        widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}),
+    )
+
     class Meta:
         model = User
         fields = (
             "first_name",
             "last_name",
             "about",
+            "email",
             "phone",
             "github_url",
             "avatar",
@@ -167,6 +176,28 @@ class ProfileEditForm(forms.ModelForm):
                 }
             ),
         }
+
+    def clean_email(self):
+        if self.add_prefix("email") not in self.data:
+            return self.instance.email
+        email = self.cleaned_data["email"].lower()
+        if not email:
+            raise forms.ValidationError("Укажите email.")
+        if email == self.instance.email.lower():
+            return self.instance.email
+        if User.objects.exclude(pk=self.instance.pk).filter(email__iexact=email).exists():
+            raise forms.ValidationError("Пользователь с таким email уже существует.")
+        return email
+
+    def clean(self):
+        data = super().clean()
+        email = data.get("email")
+        if email and email != self.instance.email:
+            password = data.get("current_password")
+            if not password or not self.instance.check_password(password):
+                self.add_error("current_password", "Для смены email введите верный текущий пароль.")
+                data.pop("email")
+        return data
 
     def clean_phone(self):
         return validate_profile_phone(self.cleaned_data["phone"], self.instance)

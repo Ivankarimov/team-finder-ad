@@ -59,12 +59,13 @@
         </div>
 
         <div class="form-field">
-            <label for="profile-email">Email</label>
+            {{ form.email.label_tag }}
+            {{ form.email }}
+        </div>
 
-            <input type="email"
-                   id="profile-email"
-                   value="{{ request.user.email }}"
-                   readonly>
+        <div class="form-field">
+            {{ form.current_password.label_tag }}
+            {{ form.current_password }}
         </div>
 
         <div class="form-row">
