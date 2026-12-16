@@ -84,14 +84,14 @@ def edit_published_project(
 
 @transaction.atomic
 def join_project(*, project, user, role):
-    project = Project.objects.select_for_update().get(
-        pk=project.pk,
-    )
-
     if not user.is_authenticated:
         raise PermissionDenied(
             "Необходима авторизация."
         )
+
+    project = Project.objects.select_for_update().get(
+        pk=project.pk,
+    )
 
     if project.owner_id == user.pk:
         raise ValidationError(
@@ -130,31 +130,32 @@ def join_project(*, project, user, role):
     if membership.status == ProjectMembership.Status.ACCEPTED:
         return membership
 
-    membership.role = role
-    membership.status = ProjectMembership.Status.ACCEPTED
-    membership.joined_at = timezone.now()
+    if membership.status == ProjectMembership.Status.PENDING:
+        raise ValidationError(
+            "Ваша заявка уже находится на рассмотрении."
+        )
 
-    membership.save(
-        update_fields=[
-            "role",
-            "status",
-            "joined_at",
-        ]
+    if membership.status == ProjectMembership.Status.REJECTED:
+        raise ValidationError(
+            "Ваша заявка была отклонена. "
+            "Необходимо повторно подать заявку."
+        )
+
+    raise ValidationError(
+        "Некорректный статус участия в проекте."
     )
-
-    return membership
 
 
 @transaction.atomic
 def leave_project(*, project, user):
-    project = Project.objects.select_for_update().get(
-        pk=project.pk,
-    )
-
     if not user.is_authenticated:
         raise PermissionDenied(
             "Необходима авторизация."
         )
+
+    project = Project.objects.select_for_update().get(
+        pk=project.pk,
+    )
 
     if project.owner_id == user.pk:
         raise ValidationError(

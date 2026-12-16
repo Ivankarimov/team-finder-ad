@@ -6,10 +6,13 @@ from .views import (
     ProjectApplyView,
     ProjectCloseView,
     ProjectDetailView,
+    ProjectJoinView,
+    ProjectLeaveView,
     ProjectListCreateView,
     ProjectMembersView,
     ProjectOpenView,
 )
+
 
 urlpatterns = [
     path(
@@ -36,6 +39,16 @@ urlpatterns = [
         "projects/<int:pk>/apply/",
         ProjectApplyView.as_view(),
         name="project-apply",
+    ),
+    path(
+        "projects/<int:pk>/join/",
+        ProjectJoinView.as_view(),
+        name="project-join",
+    ),
+    path(
+        "projects/<int:pk>/leave/",
+        ProjectLeaveView.as_view(),
+        name="project-leave",
     ),
     path(
         "projects/<int:pk>/members/",
