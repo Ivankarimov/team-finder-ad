@@ -37,6 +37,11 @@ class ParticipantsTests(TestCase):
         cls.other_user.skills.add(cls.django)
         cls.inactive_user.skills.add(cls.python)
 
+    def test_name_links_to_profile(self):
+        response = self.client.get(self.url)
+        profile = reverse("users:profile", args=[self.user.pk])
+        self.assertContains(response, f'<a href="{profile}">Ivan Ivanov</a>', html=True)
+
     def setUp(self):
         self.url = reverse("users:participants")
 

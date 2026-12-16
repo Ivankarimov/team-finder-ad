@@ -4,6 +4,10 @@ from .models import Project, ProjectMembership
 
 
 class ProjectForm(forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["description"].required = False
+
     status = forms.ChoiceField(
         label="Статус проекта",
         choices=[

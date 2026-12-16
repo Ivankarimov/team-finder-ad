@@ -272,7 +272,7 @@ class UserAuthenticationTests(TestCase):
 
         response = self.client.post(self.logout_url)
 
-        self.assertRedirects(response, self.login_url)
+        self.assertRedirects(response, reverse("projects:list"))
         self.assertNotIn(
             "_auth_user_id",
             self.client.session,

@@ -85,8 +85,10 @@
             <div class="participant-info">
 
                 <h3 class="participant-name">
-                    {{ participant.first_name }}
-                    {{ participant.last_name }}
+                    <a href="{% url 'users:profile' participant.pk %}">
+                        {{ participant.first_name }}
+                        {{ participant.last_name }}
+                    </a>
                 </h3>
 
                 <p class="participant-role">

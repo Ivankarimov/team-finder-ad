@@ -250,6 +250,17 @@ class ProjectWebTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertFalse(response.context["is_edit"])
 
+    def test_publish_and_edit_without_description(self):
+        self.client.force_login(self.owner)
+        data = {"title": "Без описания", "status": Project.Status.OPEN}
+        response = self.client.post(self.create_url, data)
+        project = Project.objects.get(title=data["title"])
+        self.assertRedirects(response, self.project_url("detail", project))
+        response = self.client.post(self.project_url("edit", project), {**data, "title": "Идея"})
+        self.assertRedirects(response, self.project_url("detail", project))
+        project.refresh_from_db()
+        self.assertEqual((project.title, project.description), ("Идея", ""))
+
     def test_create_open_project(self):
         self.client.force_login(self.owner)
 

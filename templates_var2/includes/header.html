@@ -101,7 +101,7 @@
         <a
             href="#"
             class="share-button"
-            data-url="/users/{{ request.user.id }}"
+            data-url="{% url 'users:profile' request.user.pk %}"
         >
             {% include 'includes/svg/share.html' %}
             Поделиться профилем
