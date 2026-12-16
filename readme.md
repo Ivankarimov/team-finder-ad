@@ -49,12 +49,27 @@
 cp .env_example .env
 ```
 
-После этого откройте `.env` и укажите свои значения.  
+Откройте `.env` и заполните параметры. Для `DJANGO_SECRET_KEY` сгенерируйте
+отдельный ключ для каждого окружения и сохраните его в кавычках в `.env`.
+
+```bash
+uv run python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
+```
+
+Для локальной разработки оставьте адреса из примера. На сервере задайте
+`DJANGO_DEBUG=False` и перечислите хосты без схемы и порта, например
+`DJANGO_ALLOWED_HOSTS=example.org,www.example.org`. Этот список заменяет локальные
+адреса. Пустой список и отдельное значение `*` вызывают ошибку при запуске.
+Перед публикацией выполните `uv run python manage.py check --deploy` и проверьте
+[рекомендации Django](https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/).
+Настройки HTTPS и защищённых cookies зависят от окружения развёртывания.
+
 
 | Переменная            | Назначение                                                                                                                                                 |
 |-----------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | **DJANGO_SECRET_KEY** | Секретный ключ Django, используемый для подписи cookie и токенов. Можно сгенерировать при помощи `get_random_secret_key` из `django.core.management.utils` |
 | **DJANGO_DEBUG**      | Режим отладки. Установите `True` во время разработки.                                                                                                      |
+| **DJANGO_ALLOWED_HOSTS** | Допустимые хосты через запятую. По умолчанию `.localhost,127.0.0.1,[::1]`. |
 | **POSTGRES_DB**       | Имя базы данных PostgreSQL, которую будет использовать Django.                                                                                             |
 | **POSTGRES_USER**     | Имя пользователя PostgreSQL.                                                                                                                               |
 | **POSTGRES_PASSWORD** | Пароль пользователя PostgreSQL.                                                                                                                            |

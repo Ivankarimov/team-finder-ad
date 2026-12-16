@@ -3,15 +3,26 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from decouple import config
+from django.core.exceptions import ImproperlyConfigured
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = config("DJANGO_SECRET_KEY")
+SECRET_KEY = config("DJANGO_SECRET_KEY", default="")
+if not SECRET_KEY.strip():
+    raise ImproperlyConfigured("Задайте непустой DJANGO_SECRET_KEY.")
 
 DEBUG = config("DJANGO_DEBUG", default=False, cast=bool)
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in config(
+        "DJANGO_ALLOWED_HOSTS", default=".localhost,127.0.0.1,[::1]"
+    ).split(",")
+    if host.strip()
+]
+if not ALLOWED_HOSTS or "*" in ALLOWED_HOSTS:
+    raise ImproperlyConfigured("Укажите конкретные хосты в DJANGO_ALLOWED_HOSTS.")
 
 
 # Application definition
