@@ -84,9 +84,7 @@ class ParticipantsTests(TestCase):
     def test_only_active_users_are_displayed(self):
         response = self.client.get(self.url)
 
-        participants = list(
-            response.context["page_obj"].object_list
-        )
+        participants = list(response.context["page_obj"].object_list)
 
         self.assertIn(self.user, participants)
         self.assertIn(self.other_user, participants)
@@ -98,9 +96,7 @@ class ParticipantsTests(TestCase):
     def test_participants_ordering(self):
         response = self.client.get(self.url)
 
-        participants = list(
-            response.context["page_obj"].object_list
-        )
+        participants = list(response.context["page_obj"].object_list)
 
         self.assertEqual(
             participants,
@@ -113,9 +109,7 @@ class ParticipantsTests(TestCase):
             {"skill": "Python"},
         )
 
-        participants = list(
-            response.context["page_obj"].object_list
-        )
+        participants = list(response.context["page_obj"].object_list)
 
         self.assertEqual(participants, [self.user])
 
@@ -130,9 +124,7 @@ class ParticipantsTests(TestCase):
             {"skill": "python"},
         )
 
-        participants = list(
-            response.context["page_obj"].object_list
-        )
+        participants = list(response.context["page_obj"].object_list)
 
         self.assertEqual(participants, [self.user])
 
@@ -155,9 +147,7 @@ class ParticipantsTests(TestCase):
             {"skill": "C++"},
         )
 
-        participants = list(
-            response.context["page_obj"].object_list
-        )
+        participants = list(response.context["page_obj"].object_list)
 
         self.assertEqual(participants, [self.user])
 
@@ -256,11 +246,7 @@ class ParticipantsTests(TestCase):
         )
 
         for participant in page_obj:
-            self.assertTrue(
-                participant.skills.filter(
-                    pk=self.python.pk
-                ).exists()
-            )
+            self.assertTrue(participant.skills.filter(pk=self.python.pk).exists())
 
     def test_pagination_links_preserve_filter(self):
         self.create_participants(

@@ -1,3 +1,5 @@
+from typing import ClassVar
+
 from django import forms
 from django.contrib.auth import authenticate
 from django.contrib.auth.forms import UserChangeForm, UserCreationForm
@@ -42,9 +44,7 @@ class RegisterForm(forms.Form):
         email = self.cleaned_data["email"].lower()
 
         if User.objects.filter(email__iexact=email).exists():
-            raise forms.ValidationError(
-                "Пользователь с таким email уже существует."
-            )
+            raise forms.ValidationError("Пользователь с таким email уже существует.")
 
         return email
 
@@ -105,9 +105,7 @@ class LoginForm(forms.Form):
             )
 
             if self.user is None:
-                raise forms.ValidationError(
-                    "Неверный email или пароль."
-                )
+                raise forms.ValidationError("Неверный email или пароль.")
 
         return cleaned_data
 
@@ -136,7 +134,7 @@ class ProfileEditForm(forms.ModelForm):
             "avatar",
         )
 
-        labels = {
+        labels: ClassVar[dict[str, str]] = {
             "first_name": "Имя",
             "last_name": "Фамилия",
             "about": "О себе",
@@ -145,13 +143,9 @@ class ProfileEditForm(forms.ModelForm):
             "avatar": "Аватар",
         }
 
-        widgets = {
-            "first_name": forms.TextInput(
-                attrs={"placeholder": "Введите имя"}
-            ),
-            "last_name": forms.TextInput(
-                attrs={"placeholder": "Введите фамилию"}
-            ),
+        widgets: ClassVar[dict[str, forms.Widget]] = {
+            "first_name": forms.TextInput(attrs={"placeholder": "Введите имя"}),
+            "last_name": forms.TextInput(attrs={"placeholder": "Введите фамилию"}),
             "about": forms.Textarea(
                 attrs={
                     "placeholder": "Расскажите о себе",
@@ -206,8 +200,6 @@ class ProfileEditForm(forms.ModelForm):
         avatar = self.cleaned_data.get("avatar")
 
         if avatar and avatar.size > 5 * 1024 * 1024:
-            raise forms.ValidationError(
-                "Размер изображения не должен превышать 5 МБ."
-            )
+            raise forms.ValidationError("Размер изображения не должен превышать 5 МБ.")
 
         return avatar

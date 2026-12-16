@@ -85,32 +85,23 @@ def edit_published_project(
 @transaction.atomic
 def join_project(*, project, user, role):
     if not user.is_authenticated:
-        raise PermissionDenied(
-            "Необходима авторизация."
-        )
+        raise PermissionDenied("Необходима авторизация.")
 
     project = Project.objects.select_for_update().get(
         pk=project.pk,
     )
 
     if project.owner_id == user.pk:
-        raise ValidationError(
-            "Нельзя присоединиться к собственному проекту."
-        )
+        raise ValidationError("Нельзя присоединиться к собственному проекту.")
 
     if project.status != Project.Status.OPEN:
-        raise ValidationError(
-            "Набор участников закрыт."
-        )
+        raise ValidationError("Набор участников закрыт.")
 
     if role not in ProjectMembership.Role.values:
-        raise ValidationError(
-            "Некорректная роль участника."
-        )
+        raise ValidationError("Некорректная роль участника.")
 
     membership = (
-        ProjectMembership.objects
-        .select_for_update()
+        ProjectMembership.objects.select_for_update()
         .filter(
             project=project,
             user=user,
@@ -131,36 +122,25 @@ def join_project(*, project, user, role):
         return membership
 
     if membership.status == ProjectMembership.Status.PENDING:
-        raise ValidationError(
-            "Ваша заявка уже находится на рассмотрении."
-        )
+        raise ValidationError("Ваша заявка уже находится на рассмотрении.")
 
     if membership.status == ProjectMembership.Status.REJECTED:
-        raise ValidationError(
-            "Ваша заявка была отклонена. "
-            "Необходимо повторно подать заявку."
-        )
+        raise ValidationError("Ваша заявка была отклонена. Необходимо повторно подать заявку.")
 
-    raise ValidationError(
-        "Некорректный статус участия в проекте."
-    )
+    raise ValidationError("Некорректный статус участия в проекте.")
 
 
 @transaction.atomic
 def leave_project(*, project, user):
     if not user.is_authenticated:
-        raise PermissionDenied(
-            "Необходима авторизация."
-        )
+        raise PermissionDenied("Необходима авторизация.")
 
     project = Project.objects.select_for_update().get(
         pk=project.pk,
     )
 
     if project.owner_id == user.pk:
-        raise ValidationError(
-            "Автор не может покинуть собственный проект."
-        )
+        raise ValidationError("Автор не может покинуть собственный проект.")
 
     deleted_count, _ = ProjectMembership.objects.filter(
         project=project,

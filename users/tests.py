@@ -1,7 +1,6 @@
-
 from django.contrib.auth import get_user_model
-from rest_framework.test import APITestCase
 from rest_framework import status
+from rest_framework.test import APITestCase
 
 from .models import Skill
 
@@ -50,9 +49,7 @@ class UserProfileAPITests(APITestCase):
         self.assertEqual(self.user.first_name, "Alex")
 
     def test_get_public_profile(self):
-        response = self.client.get(
-            f"/api/users/{self.other_user.id}/"
-        )
+        response = self.client.get(f"/api/users/{self.other_user.id}/")
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertNotIn("email", response.data)
@@ -150,9 +147,7 @@ class UserSearchAPITests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
-        returned_ids = {
-            item["id"] for item in response.data["results"]
-        }
+        returned_ids = {item["id"] for item in response.data["results"]}
 
         self.assertEqual(
             returned_ids,
@@ -204,9 +199,7 @@ class UserSearchAPITests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
-        returned_ids = {
-            item["id"] for item in response.data["results"]
-        }
+        returned_ids = {item["id"] for item in response.data["results"]}
 
         self.assertEqual(
             returned_ids,
@@ -258,4 +251,3 @@ class UserSearchAPITests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(len(response.data["results"]), 3)
-

@@ -4,7 +4,6 @@ from django.urls import reverse
 
 from .models import Project, ProjectMembership
 
-
 User = get_user_model()
 
 
@@ -122,9 +121,7 @@ class ProjectWebTests(TestCase):
     def test_project_list_ordering(self):
         response = self.client.get(self.list_url)
 
-        projects = list(
-            response.context["page_obj"].object_list
-        )
+        projects = list(response.context["page_obj"].object_list)
 
         self.assertEqual(
             projects,
@@ -197,27 +194,21 @@ class ProjectWebTests(TestCase):
         )
 
     def test_draft_hidden_from_guest(self):
-        response = self.client.get(
-            self.project_url("detail", self.draft)
-        )
+        response = self.client.get(self.project_url("detail", self.draft))
 
         self.assertEqual(response.status_code, 404)
 
     def test_draft_hidden_from_other_user(self):
         self.client.force_login(self.user)
 
-        response = self.client.get(
-            self.project_url("detail", self.draft)
-        )
+        response = self.client.get(self.project_url("detail", self.draft))
 
         self.assertEqual(response.status_code, 404)
 
     def test_owner_can_view_draft(self):
         self.client.force_login(self.owner)
 
-        response = self.client.get(
-            self.project_url("detail", self.draft)
-        )
+        response = self.client.get(self.project_url("detail", self.draft))
 
         self.assertEqual(response.status_code, 200)
 
@@ -236,10 +227,7 @@ class ProjectWebTests(TestCase):
 
         self.assertRedirects(
             response,
-            (
-                f"{reverse('users:login')}"
-                f"?next={self.create_url}"
-            ),
+            (f"{reverse('users:login')}?next={self.create_url}"),
         )
 
     def test_create_project_page(self):
@@ -269,9 +257,7 @@ class ProjectWebTests(TestCase):
             self.project_data,
         )
 
-        project = Project.objects.get(
-            title="New project"
-        )
+        project = Project.objects.get(title="New project")
 
         self.assertEqual(project.owner, self.owner)
         self.assertEqual(
@@ -295,9 +281,7 @@ class ProjectWebTests(TestCase):
             },
         )
 
-        project = Project.objects.get(
-            title="New project"
-        )
+        project = Project.objects.get(title="New project")
 
         self.assertEqual(
             project.status,
@@ -326,11 +310,7 @@ class ProjectWebTests(TestCase):
             response.context["form"].errors,
         )
 
-        self.assertFalse(
-            Project.objects.filter(
-                title="New project"
-            ).exists()
-        )
+        self.assertFalse(Project.objects.filter(title="New project").exists())
 
     def test_create_project_invalid_status(self):
         self.client.force_login(self.owner)
@@ -360,9 +340,7 @@ class ProjectWebTests(TestCase):
             },
         )
 
-        project = Project.objects.get(
-            title="New project"
-        )
+        project = Project.objects.get(title="New project")
 
         self.assertEqual(project.owner, self.owner)
 
@@ -442,9 +420,7 @@ class ProjectWebTests(TestCase):
     def test_owner_can_close_project(self):
         self.client.force_login(self.owner)
 
-        response = self.client.post(
-            self.project_url("close", self.project)
-        )
+        response = self.client.post(self.project_url("close", self.project))
 
         self.assertRedirects(
             response,
@@ -486,18 +462,14 @@ class ProjectWebTests(TestCase):
     def test_other_user_cannot_close_project(self):
         self.client.force_login(self.user)
 
-        response = self.client.post(
-            self.project_url("close", self.project)
-        )
+        response = self.client.post(self.project_url("close", self.project))
 
         self.assertEqual(response.status_code, 403)
 
     def test_close_project_get_not_allowed(self):
         self.client.force_login(self.owner)
 
-        response = self.client.get(
-            self.project_url("close", self.project)
-        )
+        response = self.client.get(self.project_url("close", self.project))
 
         self.assertEqual(response.status_code, 405)
 
@@ -522,9 +494,7 @@ class ProjectWebTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 302)
-        self.assertFalse(
-            self.project.memberships.exists()
-        )
+        self.assertFalse(self.project.memberships.exists())
 
     def test_join_project(self):
         self.client.force_login(self.user)
@@ -585,9 +555,7 @@ class ProjectWebTests(TestCase):
 
         self.assertEqual(response.status_code, 400)
 
-        self.assertFalse(
-            self.closed_project.memberships.exists()
-        )
+        self.assertFalse(self.closed_project.memberships.exists())
 
     def test_owner_cannot_join_own_project(self):
         self.client.force_login(self.owner)
@@ -611,9 +579,7 @@ class ProjectWebTests(TestCase):
 
         self.assertEqual(response.status_code, 400)
 
-        self.assertFalse(
-            self.project.memberships.exists()
-        )
+        self.assertFalse(self.project.memberships.exists())
 
     def test_leave_project(self):
         self.client.force_login(self.user)
@@ -651,9 +617,7 @@ class ProjectWebTests(TestCase):
 
         self.assertEqual(response.status_code, 302)
 
-        self.assertFalse(
-            self.closed_project.memberships.exists()
-        )
+        self.assertFalse(self.closed_project.memberships.exists())
 
     def test_project_displays_members(self):
         self.create_membership()

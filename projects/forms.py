@@ -1,3 +1,5 @@
+from typing import ClassVar
+
 from django import forms
 
 from .models import Project, ProjectMembership
@@ -25,12 +27,12 @@ class ProjectForm(forms.ModelForm):
             "status",
         )
 
-        labels = {
+        labels: ClassVar[dict[str, str]] = {
             "title": "Название проекта",
             "description": "Описание проекта",
         }
 
-        widgets = {
+        widgets: ClassVar[dict[str, forms.Widget]] = {
             "title": forms.TextInput(
                 attrs={
                     "placeholder": "Введите название проекта",

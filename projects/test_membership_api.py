@@ -5,7 +5,6 @@ from rest_framework.test import APITestCase
 
 from .models import Project, ProjectMembership
 
-
 User = get_user_model()
 
 

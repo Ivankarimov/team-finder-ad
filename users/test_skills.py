@@ -31,9 +31,7 @@ class UserSkillsTests(TestCase):
         cls.pytest = Skill.objects.create(name="Pytest")
 
     def setUp(self):
-        self.autocomplete_url = reverse(
-            "users:skill-autocomplete"
-        )
+        self.autocomplete_url = reverse("users:skill-autocomplete")
 
         self.add_url = reverse(
             "users:skill-add",
@@ -93,12 +91,7 @@ class UserSkillsTests(TestCase):
         )
 
     def test_autocomplete_limit(self):
-        Skill.objects.bulk_create(
-            [
-                Skill(name=f"TestSkill{i:02}")
-                for i in range(15)
-            ]
-        )
+        Skill.objects.bulk_create([Skill(name=f"TestSkill{i:02}") for i in range(15)])
 
         response = self.client.get(
             self.autocomplete_url,
@@ -110,10 +103,7 @@ class UserSkillsTests(TestCase):
 
         self.assertEqual(
             [skill["name"] for skill in response.json()],
-            [
-                f"TestSkill{i:02}"
-                for i in range(10)
-            ],
+            [f"TestSkill{i:02}" for i in range(10)],
         )
 
     def test_autocomplete_alphabetical_order(self):
@@ -147,11 +137,7 @@ class UserSkillsTests(TestCase):
             },
         )
 
-        self.assertTrue(
-            self.user.skills.filter(
-                pk=self.python.pk
-            ).exists()
-        )
+        self.assertTrue(self.user.skills.filter(pk=self.python.pk).exists())
 
     def test_add_existing_skill_string_id(self):
         self.client.force_login(self.user)
@@ -183,9 +169,7 @@ class UserSkillsTests(TestCase):
 
         self.assertEqual(result["skill_id"], skill.pk)
 
-        self.assertTrue(
-            self.user.skills.filter(pk=skill.pk).exists()
-        )
+        self.assertTrue(self.user.skills.filter(pk=skill.pk).exists())
 
     def test_skill_name_is_trimmed(self):
         self.client.force_login(self.user)
@@ -197,9 +181,7 @@ class UserSkillsTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
 
-        self.assertTrue(
-            Skill.objects.filter(name="FastAPI").exists()
-        )
+        self.assertTrue(Skill.objects.filter(name="FastAPI").exists())
 
     def test_existing_skill_by_name(self):
         self.client.force_login(self.user)
@@ -219,9 +201,7 @@ class UserSkillsTests(TestCase):
         )
 
         self.assertEqual(
-            Skill.objects.filter(
-                name__iexact="python"
-            ).count(),
+            Skill.objects.filter(name__iexact="python").count(),
             1,
         )
 
@@ -381,11 +361,7 @@ class UserSkillsTests(TestCase):
         self.assertTrue(response.json()["removed"])
         self.assertFalse(self.user.skills.exists())
 
-        self.assertTrue(
-            Skill.objects.filter(
-                pk=self.python.pk
-            ).exists()
-        )
+        self.assertTrue(Skill.objects.filter(pk=self.python.pk).exists())
 
     def test_remove_skill_preserves_other_user_skill(self):
         self.client.force_login(self.user)
@@ -398,11 +374,7 @@ class UserSkillsTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertFalse(self.user.skills.exists())
 
-        self.assertTrue(
-            self.other_user.skills.filter(
-                pk=self.python.pk
-            ).exists()
-        )
+        self.assertTrue(self.other_user.skills.filter(pk=self.python.pk).exists())
 
     def test_remove_skill_not_in_profile(self):
         self.client.force_login(self.user)
@@ -456,9 +428,7 @@ class UserSkillsTests(TestCase):
 
         response = client.post(
             self.add_url,
-            data=json.dumps(
-                {"skill_id": self.python.pk}
-            ),
+            data=json.dumps({"skill_id": self.python.pk}),
             content_type="application/json",
         )
 

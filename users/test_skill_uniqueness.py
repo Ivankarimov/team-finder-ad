@@ -46,7 +46,10 @@ class SkillMigrationTests(TransactionTestCase):
     def test_merge_preserves_all_relationships(self):
         latest = MigrationExecutor(connection).loader.graph.leaf_nodes()
         self.addCleanup(lambda: MigrationExecutor(connection).migrate(latest))
-        old = [("users", "0003_profile_validation"), ("projects", "0002_alter_project_options_and_more")]
+        old = [
+            ("users", "0003_profile_validation"),
+            ("projects", "0002_alter_project_options_and_more"),
+        ]
         apps = MigrationExecutor(connection).migrate(old).apps
         skills = apps.get_model("users", "Skill").objects
         users = apps.get_model("users", "User").objects

@@ -44,7 +44,8 @@ class EnvironmentSettingsTests(SimpleTestCase):
 
     def test_unrestricted_or_empty_hosts(self):
         for hosts in ("", " , ", "example.org,*"):
-            with self.subTest(hosts=hosts), self.assertRaisesMessage(
-                ImproperlyConfigured, "DJANGO_ALLOWED_HOSTS"
+            with (
+                self.subTest(hosts=hosts),
+                self.assertRaisesMessage(ImproperlyConfigured, "DJANGO_ALLOWED_HOSTS"),
             ):
                 self.load_settings(DJANGO_ALLOWED_HOSTS=hosts)

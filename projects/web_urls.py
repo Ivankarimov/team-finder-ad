@@ -13,7 +13,6 @@ from .web_views import (
     project_open_view,
 )
 
-
 app_name = "projects"
 
 urlpatterns = [

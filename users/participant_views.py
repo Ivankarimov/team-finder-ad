@@ -12,11 +12,15 @@ from .models import Skill, User
 def participants_view(request):
     active_skill = request.GET.get("skill", "").strip()
 
-    participants = User.objects.filter(
-        is_active=True,
-    ).only("first_name", "last_name", "avatar", "about").order_by(
-        "-date_joined",
-        "-id",
+    participants = (
+        User.objects.filter(
+            is_active=True,
+        )
+        .only("first_name", "last_name", "avatar", "about")
+        .order_by(
+            "-date_joined",
+            "-id",
+        )
     )
 
     if active_skill:
@@ -41,9 +45,7 @@ def participants_view(request):
     query_prefix = ""
 
     if active_skill:
-        query_prefix = urlencode(
-            {"skill": active_skill}
-        ) + "&"
+        query_prefix = urlencode({"skill": active_skill}) + "&"
 
     return render(
         request,

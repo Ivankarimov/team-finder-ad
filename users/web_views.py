@@ -22,9 +22,7 @@ def register_view(request):
     if request.user.is_authenticated:
         return redirect("/projects/list")
 
-    form = RegisterForm(
-        request.POST if request.method == "POST" else None
-    )
+    form = RegisterForm(request.POST if request.method == "POST" else None)
 
     if request.method == "POST" and form.is_valid():
         try:
@@ -122,10 +120,7 @@ def profile_view(request, pk):
         pk=pk,
     )
 
-    is_owner = (
-        request.user.is_authenticated
-        and request.user.pk == profile_user.pk
-    )
+    is_owner = request.user.is_authenticated and request.user.pk == profile_user.pk
 
     projects = profile_user.owned_projects.all()
 

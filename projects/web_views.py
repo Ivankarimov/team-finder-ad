@@ -30,10 +30,7 @@ def get_visible_project(request, pk):
     queryset = Project.objects.select_related("owner")
 
     if request.user.is_authenticated:
-        queryset = queryset.filter(
-            Q(owner=request.user)
-            | ~Q(status=Project.Status.DRAFT)
-        )
+        queryset = queryset.filter(Q(owner=request.user) | ~Q(status=Project.Status.DRAFT))
     else:
         queryset = queryset.exclude(
             status=Project.Status.DRAFT,
@@ -49,9 +46,7 @@ def get_owned_project(request, pk):
     )
 
     if project.owner_id != request.user.pk:
-        raise PermissionDenied(
-            "Только автор может управлять проектом."
-        )
+        raise PermissionDenied("Только автор может управлять проектом.")
 
     return project
 
@@ -64,21 +59,12 @@ def render_project_details(
     error=None,
     status=200,
 ):
-    is_owner = (
-        request.user.is_authenticated
-        and project.owner_id == request.user.pk
-    )
+    is_owner = request.user.is_authenticated and project.owner_id == request.user.pk
 
-    members = list(
-        get_project_members(project).select_related("user")
-    )
+    members = list(get_project_members(project).select_related("user"))
 
-    is_member = (
-        request.user.is_authenticated
-        and any(
-            member.user_id == request.user.pk
-            for member in members
-        )
+    is_member = request.user.is_authenticated and any(
+        member.user_id == request.user.pk for member in members
     )
 
     pending_applications = []
@@ -125,17 +111,18 @@ def project_list_view(request):
         )
         .select_related("owner")
         .only(
-            "title", "description", "status", "created_at",
-            "owner__avatar", "owner__first_name", "owner__last_name",
+            "title",
+            "description",
+            "status",
+            "created_at",
+            "owner__avatar",
+            "owner__first_name",
+            "owner__last_name",
         )
         .annotate(
             participants_count=Count(
                 "memberships",
-                filter=Q(
-                    memberships__status=(
-                        ProjectMembership.Status.ACCEPTED
-                    )
-                ),
+                filter=Q(memberships__status=(ProjectMembership.Status.ACCEPTED)),
             )
         )
         .order_by("-created_at", "-id")
@@ -173,9 +160,7 @@ def project_detail_view(request, pk):
 @login_required
 @require_http_methods(["GET", "POST"])
 def project_create_view(request):
-    form = ProjectForm(
-        request.POST if request.method == "POST" else None
-    )
+    form = ProjectForm(request.POST if request.method == "POST" else None)
 
     if request.method == "POST" and form.is_valid():
         try:

@@ -13,7 +13,6 @@ from .views import (
     ProjectOpenView,
 )
 
-
 urlpatterns = [
     path(
         "projects/",

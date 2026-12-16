@@ -1,10 +1,11 @@
+from typing import ClassVar
+
+from django.contrib.auth.base_user import BaseUserManager
+from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin
 from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
 from django.db import models
 from django.db.models.functions import Lower
-from django.contrib.auth.base_user import BaseUserManager
-from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin
-
 
 from .avatars import generate_avatar
 from .validators import normalize_phone
@@ -60,8 +61,8 @@ class Skill(models.Model):
         return super().save(*args, **kwargs)
 
     class Meta:
-        ordering = ["name"]
-        constraints = [
+        ordering: ClassVar[list[str]] = ["name"]
+        constraints: ClassVar[list[models.BaseConstraint]] = [
             models.UniqueConstraint(Lower("name"), name="unique_skill_name_lower"),
             models.CheckConstraint(
                 condition=~models.Q(name__regex=r"^\s|\s$|^$"),
@@ -116,10 +117,10 @@ class User(AbstractBaseUser, PermissionsMixin):
     objects = UserManager()
 
     USERNAME_FIELD = "email"
-    REQUIRED_FIELDS = ["first_name", "last_name"]
+    REQUIRED_FIELDS: ClassVar[list[str]] = ["first_name", "last_name"]
 
     class Meta:
-        constraints = [
+        constraints: ClassVar[list[models.BaseConstraint]] = [
             models.UniqueConstraint(
                 fields=["phone"], condition=~models.Q(phone=""), name="unique_nonempty_phone"
             ),
@@ -128,7 +129,7 @@ class User(AbstractBaseUser, PermissionsMixin):
                 name="canonical_phone",
             ),
         ]
-        ordering = ["id"]
+        ordering: ClassVar[list[str]] = ["id"]
         verbose_name = "Пользователь"
         verbose_name_plural = "Пользователи"
 

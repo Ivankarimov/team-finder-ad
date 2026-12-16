@@ -10,7 +10,6 @@ from PIL import Image
 from projects.models import Project, ProjectMembership
 from users.models import Skill
 
-
 User = get_user_model()
 
 
@@ -57,9 +56,7 @@ class UserProfileTests(TestCase):
         self.assertFalse(response.context["is_owner"])
 
     def test_public_profile_api_for_guest(self):
-        response = self.client.get(
-            f"/api/users/{self.user.pk}/"
-        )
+        response = self.client.get(f"/api/users/{self.user.pk}/")
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
@@ -154,11 +151,14 @@ class UserProfileTests(TestCase):
         self.client.force_login(self.user)
         for password in ("", "wrong"):
             with self.subTest(password_supplied=bool(password)):
-                response = self.client.post(self.edit_url, {
-                    **self.profile_data,
-                    "email": "changed@example.com",
-                    "current_password": password,
-                })
+                response = self.client.post(
+                    self.edit_url,
+                    {
+                        **self.profile_data,
+                        "email": "changed@example.com",
+                        "current_password": password,
+                    },
+                )
                 self.assertIn("current_password", response.context["form"].errors)
                 self.user.refresh_from_db()
                 self.assertEqual(self.user.email, "profile@example.com")
@@ -166,11 +166,14 @@ class UserProfileTests(TestCase):
 
     def test_change_email_and_login(self):
         self.client.force_login(self.user)
-        response = self.client.post(self.edit_url, {
-            **self.profile_data,
-            "email": "Changed@Example.com",
-            "current_password": "SecurePass!2026",
-        })
+        response = self.client.post(
+            self.edit_url,
+            {
+                **self.profile_data,
+                "email": "Changed@Example.com",
+                "current_password": "SecurePass!2026",
+            },
+        )
         self.assertRedirects(response, self.profile_url)
         self.user.refresh_from_db()
         self.assertEqual(self.user.email, "changed@example.com")
@@ -183,20 +186,21 @@ class UserProfileTests(TestCase):
         self.client.force_login(self.user)
         for email in ("", "invalid", self.other_user.email.upper()):
             with self.subTest(email=email):
-                response = self.client.post(self.edit_url, {
-                    **self.profile_data,
-                    "email": email,
-                    "current_password": "SecurePass!2026",
-                })
+                response = self.client.post(
+                    self.edit_url,
+                    {
+                        **self.profile_data,
+                        "email": email,
+                        "current_password": "SecurePass!2026",
+                    },
+                )
                 self.assertIn("email", response.context["form"].errors)
                 self.user.refresh_from_db()
                 self.assertEqual(self.user.email, "profile@example.com")
 
     def test_unchanged_email_does_not_require_password(self):
         self.client.force_login(self.user)
-        response = self.client.post(
-            self.edit_url, {**self.profile_data, "email": self.user.email}
-        )
+        response = self.client.post(self.edit_url, {**self.profile_data, "email": self.user.email})
         self.assertRedirects(response, self.profile_url)
 
     def test_api_email_remains_read_only(self):
@@ -324,29 +328,24 @@ class UserProfileTests(TestCase):
             content_type="image/png",
         )
 
-        with TemporaryDirectory() as media_root:
-            with self.settings(MEDIA_ROOT=media_root):
-                response = self.client.post(
-                    self.edit_url,
-                    {
-                        **self.profile_data,
-                        "avatar": avatar,
-                    },
-                )
+        with TemporaryDirectory() as media_root, self.settings(MEDIA_ROOT=media_root):
+            response = self.client.post(
+                self.edit_url,
+                {
+                    **self.profile_data,
+                    "avatar": avatar,
+                },
+            )
 
-                self.assertRedirects(
-                    response,
-                    self.profile_url,
-                )
+            self.assertRedirects(
+                response,
+                self.profile_url,
+            )
 
-                self.user.refresh_from_db()
+            self.user.refresh_from_db()
 
-                self.assertTrue(self.user.avatar)
-                self.assertTrue(
-                    self.user.avatar.storage.exists(
-                        self.user.avatar.name
-                    )
-                )
+            self.assertTrue(self.user.avatar)
+            self.assertTrue(self.user.avatar.storage.exists(self.user.avatar.name))
 
     def test_invalid_avatar(self):
         self.client.force_login(self.user)

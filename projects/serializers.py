@@ -1,4 +1,3 @@
-
 from rest_framework import serializers
 
 from users.models import Skill
@@ -15,7 +14,7 @@ class ProjectSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Project
-        fields = [
+        fields = (
             "id",
             "title",
             "description",
@@ -24,20 +23,20 @@ class ProjectSerializer(serializers.ModelSerializer):
             "status",
             "created_at",
             "updated_at",
-        ]
-        read_only_fields = [
+        )
+        read_only_fields = (
             "id",
             "owner",
             "status",
             "created_at",
             "updated_at",
-        ]
+        )
 
 
 class ProjectMembershipSerializer(serializers.ModelSerializer):
     class Meta:
         model = ProjectMembership
-        fields = [
+        fields = (
             "id",
             "project",
             "user",
@@ -45,7 +44,7 @@ class ProjectMembershipSerializer(serializers.ModelSerializer):
             "status",
             "created_at",
             "joined_at",
-        ]
+        )
         read_only_fields = fields
 
 
@@ -53,4 +52,3 @@ class ApplyToProjectSerializer(serializers.Serializer):
     role = serializers.ChoiceField(
         choices=ProjectMembership.Role.choices,
     )
-

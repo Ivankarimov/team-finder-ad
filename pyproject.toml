@@ -18,3 +18,17 @@ dev = [
     "pytest-django>=4.14.0",
     "ruff>=0.17.7",
 ]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+extend-select = ["E501"]
+
+# Django generates mutable operation lists and long field declarations.
+[tool.ruff.lint.per-file-ignores]
+"**/migrations/*.py" = ["RUF012", "E501"]
+"users/migrations/0004_skill_uniqueness.py" = ["I001"]
+
+[tool.ruff.format]
+exclude = ["**/migrations/*.py"]

@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import User, Skill
+from .models import Skill, User
 from .validators import validate_profile_phone
 
 
@@ -57,9 +57,7 @@ class UserProfileSerializer(serializers.ModelSerializer):
 
     def validate_avatar(self, avatar):
         if avatar and avatar.size > 5 * 1024 * 1024:
-            raise serializers.ValidationError(
-                "Размер изображения не должен превышать 5 МБ."
-            )
+            raise serializers.ValidationError("Размер изображения не должен превышать 5 МБ.")
 
         return avatar
 

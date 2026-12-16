@@ -1,10 +1,10 @@
-
-from rest_framework.test import APITestCase
-from users.models import Skill
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
 from django.test import TestCase
+from rest_framework.test import APITestCase
+
+from users.models import Skill
 
 from .models import Project, ProjectMembership
 from .services import (
@@ -17,7 +17,6 @@ from .services import (
     reject_application,
     update_project,
 )
-
 
 User = get_user_model()
 
@@ -133,13 +132,12 @@ class MembershipServicesTest(TestCase):
             role=ProjectMembership.Role.BACKEND,
         )
 
-        with self.assertRaises(IntegrityError):
-            with transaction.atomic():
-                ProjectMembership.objects.create(
-                    project=self.project,
-                    user=self.user,
-                    role=ProjectMembership.Role.FRONTEND,
-                )
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            ProjectMembership.objects.create(
+                project=self.project,
+                user=self.user,
+                role=ProjectMembership.Role.FRONTEND,
+            )
 
     def test_cannot_apply_to_closed_project(self):
         close_project(project=self.project, actor=self.owner)
@@ -461,14 +459,8 @@ class ProjectSearchAPITest(APITestCase):
         self.assertEqual(second_page.status_code, 200)
         self.assertEqual(len(second_page.data["results"]), 4)
 
-        first_ids = {
-            project["id"]
-            for project in first_page.data["results"]
-        }
-        second_ids = {
-            project["id"]
-            for project in second_page.data["results"]
-        }
+        first_ids = {project["id"] for project in first_page.data["results"]}
+        second_ids = {project["id"] for project in second_page.data["results"]}
 
         self.assertFalse(first_ids & second_ids)
 
@@ -483,14 +475,16 @@ class ProjectSearchAPITest(APITestCase):
         self.assertEqual(response.data["count"], 4)
 
     def test_page_size_is_limited_to_one_hundred(self):
-        Project.objects.bulk_create([
-            Project(
-                title=f"Pagination project {i}",
-                description="Pagination test",
-                owner=self.user,
-            )
-            for i in range(101)
-        ])
+        Project.objects.bulk_create(
+            [
+                Project(
+                    title=f"Pagination project {i}",
+                    description="Pagination test",
+                    owner=self.user,
+                )
+                for i in range(101)
+            ]
+        )
 
         response = self.client.get(
             "/api/projects/",
@@ -527,4 +521,3 @@ class ProjectSearchAPITest(APITestCase):
         for project in response.data["results"]:
             self.assertIn("Backend", project["title"])
             self.assertEqual(project["status"], Project.Status.OPEN)
-

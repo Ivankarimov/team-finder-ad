@@ -12,15 +12,19 @@ from .models import Skill, User
 def skill_autocomplete_view(request):
     query = request.GET.get("q", "").strip()
 
-    skills = Skill.objects.filter(
-        name__istartswith=query,
-    ).order_by(
-        Lower("name"),
-        "id",
-    ).values(
-        "id",
-        "name",
-    )[:10]
+    skills = (
+        Skill.objects.filter(
+            name__istartswith=query,
+        )
+        .order_by(
+            Lower("name"),
+            "id",
+        )
+        .values(
+            "id",
+            "name",
+        )[:10]
+    )
 
     return JsonResponse(
         list(skills),
@@ -62,11 +66,7 @@ def add_skill_view(request, pk):
 
     if has_skill_id == has_name:
         return JsonResponse(
-            {
-                "error": (
-                    "Передайте либо skill_id, либо name."
-                )
-            },
+            {"error": ("Передайте либо skill_id, либо name.")},
             status=400,
         )
 
@@ -76,18 +76,13 @@ def add_skill_view(request, pk):
     if has_skill_id:
         skill_id = data["skill_id"]
 
-        if isinstance(skill_id, str):
-            if skill_id.isascii() and skill_id.isdecimal():
-                try:
-                    skill_id = int(skill_id)
-                except ValueError:
-                    skill_id = None
+        if isinstance(skill_id, str) and skill_id.isascii() and skill_id.isdecimal():
+            try:
+                skill_id = int(skill_id)
+            except ValueError:
+                skill_id = None
 
-        if (
-            type(skill_id) is not int
-            or skill_id <= 0
-            or skill_id > 2**63 - 1
-        ):
+        if type(skill_id) is not int or skill_id <= 0 or skill_id > 2**63 - 1:
             return JsonResponse(
                 {"error": "Некорректный ID навыка."},
                 status=400,
@@ -116,12 +111,7 @@ def add_skill_view(request, pk):
 
         if not name or len(name) > Skill.NAME_MAX_LENGTH or "\x00" in name:
             return JsonResponse(
-                {
-                    "error": (
-                        "Название должно содержать "
-                        f"от 1 до {Skill.NAME_MAX_LENGTH} символов."
-                    )
-                },
+                {"error": (f"Название должно содержать от 1 до {Skill.NAME_MAX_LENGTH} символов.")},
                 status=400,
             )
 

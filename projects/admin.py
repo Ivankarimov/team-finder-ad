@@ -1,4 +1,3 @@
-
 from django.contrib import admin
 
 from .models import Project, ProjectMembership
@@ -66,7 +65,4 @@ class ProjectMembershipAdmin(admin.ModelAdmin):
         "user",
     )
 
-    readonly_fields = (
-        "created_at",
-    )
-
+    readonly_fields = ("created_at",)

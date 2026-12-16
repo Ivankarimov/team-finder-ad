@@ -4,10 +4,9 @@ from .views import (
     MyProfileView,
     PublicProfileView,
     SkillListView,
-    UserSkillsView,
     UserSearchView,
+    UserSkillsView,
 )
-
 
 urlpatterns = [
     path("", UserSearchView.as_view(), name="user-list"),

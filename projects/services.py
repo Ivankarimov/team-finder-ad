@@ -1,10 +1,8 @@
-
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.utils import timezone
 
 from .models import Project, ProjectMembership
-
 
 _UNSET = object()
 
@@ -126,10 +124,7 @@ def apply_to_project(*, project, user, role):
         raise ValidationError("Указана некорректная профессиональная роль.")
 
     membership = (
-        ProjectMembership.objects
-        .select_for_update()
-        .filter(project=project, user=user)
-        .first()
+        ProjectMembership.objects.select_for_update().filter(project=project, user=user).first()
     )
 
     if membership is None:
@@ -171,10 +166,8 @@ def accept_application(*, membership, actor):
 
     _check_owner(project, actor)
 
-    membership = (
-        ProjectMembership.objects
-        .select_for_update()
-        .get(pk=membership.pk, project=project)
+    membership = ProjectMembership.objects.select_for_update().get(
+        pk=membership.pk, project=project
     )
 
     if membership.status != ProjectMembership.Status.PENDING:
@@ -196,10 +189,8 @@ def reject_application(*, membership, actor):
 
     _check_owner(project, actor)
 
-    membership = (
-        ProjectMembership.objects
-        .select_for_update()
-        .get(pk=membership.pk, project=project)
+    membership = ProjectMembership.objects.select_for_update().get(
+        pk=membership.pk, project=project
     )
 
     if membership.status != ProjectMembership.Status.PENDING:
@@ -215,12 +206,7 @@ def reject_application(*, membership, actor):
 
 def get_project_members(project):
     """Возвращает принятых участников проекта."""
-    return (
-        ProjectMembership.objects
-        .filter(
-            project=project,
-            status=ProjectMembership.Status.ACCEPTED,
-        )
-        .order_by("joined_at")
-    )
-
+    return ProjectMembership.objects.filter(
+        project=project,
+        status=ProjectMembership.Status.ACCEPTED,
+    ).order_by("joined_at")

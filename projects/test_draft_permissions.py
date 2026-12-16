@@ -1,10 +1,9 @@
 from django.contrib.auth import get_user_model
+from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
-from django.urls import reverse
 
 from projects.models import Project, ProjectMembership
-
 
 User = get_user_model()
 
@@ -51,9 +50,7 @@ class ProjectDraftPermissionsTests(APITestCase):
         )
 
     def setUp(self):
-        self.list_url = reverse(
-            "project-list-create"
-        )
+        self.list_url = reverse("project-list-create")
 
         self.owner_detail_url = reverse(
             "project-detail",
@@ -71,9 +68,7 @@ class ProjectDraftPermissionsTests(APITestCase):
         )
 
     def test_owner_sees_own_draft_in_list(self):
-        self.client.force_authenticate(
-            user=self.owner
-        )
+        self.client.force_authenticate(user=self.owner)
 
         response = self.client.get(self.list_url)
 
@@ -82,10 +77,7 @@ class ProjectDraftPermissionsTests(APITestCase):
             status.HTTP_200_OK,
         )
 
-        project_ids = [
-            project["id"]
-            for project in response.data["results"]
-        ]
+        project_ids = [project["id"] for project in response.data["results"]]
 
         self.assertIn(
             self.owner_draft.pk,
@@ -93,16 +85,11 @@ class ProjectDraftPermissionsTests(APITestCase):
         )
 
     def test_user_does_not_see_other_draft_in_list(self):
-        self.client.force_authenticate(
-            user=self.owner
-        )
+        self.client.force_authenticate(user=self.owner)
 
         response = self.client.get(self.list_url)
 
-        project_ids = [
-            project["id"]
-            for project in response.data["results"]
-        ]
+        project_ids = [project["id"] for project in response.data["results"]]
 
         self.assertNotIn(
             self.other_draft.pk,
@@ -110,16 +97,11 @@ class ProjectDraftPermissionsTests(APITestCase):
         )
 
     def test_user_sees_open_projects(self):
-        self.client.force_authenticate(
-            user=self.other_user
-        )
+        self.client.force_authenticate(user=self.other_user)
 
         response = self.client.get(self.list_url)
 
-        project_ids = [
-            project["id"]
-            for project in response.data["results"]
-        ]
+        project_ids = [project["id"] for project in response.data["results"]]
 
         self.assertIn(
             self.open_project.pk,
@@ -127,16 +109,11 @@ class ProjectDraftPermissionsTests(APITestCase):
         )
 
     def test_user_sees_closed_projects(self):
-        self.client.force_authenticate(
-            user=self.other_user
-        )
+        self.client.force_authenticate(user=self.other_user)
 
         response = self.client.get(self.list_url)
 
-        project_ids = [
-            project["id"]
-            for project in response.data["results"]
-        ]
+        project_ids = [project["id"] for project in response.data["results"]]
 
         self.assertIn(
             self.closed_project.pk,
@@ -144,13 +121,9 @@ class ProjectDraftPermissionsTests(APITestCase):
         )
 
     def test_owner_can_view_own_draft(self):
-        self.client.force_authenticate(
-            user=self.owner
-        )
+        self.client.force_authenticate(user=self.owner)
 
-        response = self.client.get(
-            self.owner_detail_url
-        )
+        response = self.client.get(self.owner_detail_url)
 
         self.assertEqual(
             response.status_code,
@@ -163,13 +136,9 @@ class ProjectDraftPermissionsTests(APITestCase):
         )
 
     def test_other_user_cannot_view_draft(self):
-        self.client.force_authenticate(
-            user=self.owner
-        )
+        self.client.force_authenticate(user=self.owner)
 
-        response = self.client.get(
-            self.other_detail_url
-        )
+        response = self.client.get(self.other_detail_url)
 
         self.assertEqual(
             response.status_code,
@@ -177,13 +146,9 @@ class ProjectDraftPermissionsTests(APITestCase):
         )
 
     def test_user_can_view_published_project(self):
-        self.client.force_authenticate(
-            user=self.other_user
-        )
+        self.client.force_authenticate(user=self.other_user)
 
-        response = self.client.get(
-            self.open_detail_url
-        )
+        response = self.client.get(self.open_detail_url)
 
         self.assertEqual(
             response.status_code,
@@ -191,9 +156,7 @@ class ProjectDraftPermissionsTests(APITestCase):
         )
 
     def test_other_user_cannot_edit_draft(self):
-        self.client.force_authenticate(
-            user=self.owner
-        )
+        self.client.force_authenticate(user=self.owner)
 
         response = self.client.patch(
             self.other_detail_url,
@@ -215,9 +178,7 @@ class ProjectDraftPermissionsTests(APITestCase):
         )
 
     def test_other_user_cannot_open_draft(self):
-        self.client.force_authenticate(
-            user=self.owner
-        )
+        self.client.force_authenticate(user=self.owner)
 
         url = reverse(
             "project-open",
@@ -232,9 +193,7 @@ class ProjectDraftPermissionsTests(APITestCase):
         )
 
     def test_other_user_cannot_close_draft(self):
-        self.client.force_authenticate(
-            user=self.owner
-        )
+        self.client.force_authenticate(user=self.owner)
 
         url = reverse(
             "project-close",
@@ -249,9 +208,7 @@ class ProjectDraftPermissionsTests(APITestCase):
         )
 
     def test_other_user_cannot_apply_to_draft(self):
-        self.client.force_authenticate(
-            user=self.owner
-        )
+        self.client.force_authenticate(user=self.owner)
 
         url = reverse(
             "project-apply",
@@ -270,14 +227,10 @@ class ProjectDraftPermissionsTests(APITestCase):
             status.HTTP_404_NOT_FOUND,
         )
 
-        self.assertFalse(
-            self.other_draft.memberships.exists()
-        )
+        self.assertFalse(self.other_draft.memberships.exists())
 
     def test_other_user_cannot_view_draft_members(self):
-        self.client.force_authenticate(
-            user=self.owner
-        )
+        self.client.force_authenticate(user=self.owner)
 
         url = reverse(
             "project-members",
@@ -304,9 +257,7 @@ class ProjectDraftPermissionsTests(APITestCase):
     def test_unauthenticated_user_cannot_view_project(self):
         self.client.force_authenticate(user=None)
 
-        response = self.client.get(
-            self.open_detail_url
-        )
+        response = self.client.get(self.open_detail_url)
 
         self.assertEqual(
             response.status_code,

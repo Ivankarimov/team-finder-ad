@@ -39,10 +39,7 @@ def execute_service(service, **kwargs):
 
 
 def get_visible_projects(user):
-    return Project.objects.filter(
-        Q(owner=user)
-        | ~Q(status=Project.Status.DRAFT)
-    )
+    return Project.objects.filter(Q(owner=user) | ~Q(status=Project.Status.DRAFT))
 
 
 def get_visible_project(user, pk):
@@ -54,9 +51,7 @@ def get_visible_project(user, pk):
 
 def get_visible_membership(user, pk):
     return get_object_or_404(
-        ProjectMembership.objects
-        .select_related("project")
-        .filter(
+        ProjectMembership.objects.select_related("project").filter(
             project__in=get_visible_projects(user),
         ),
         pk=pk,
@@ -64,7 +59,7 @@ def get_visible_membership(user, pk):
 
 
 class ProjectListCreateView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = (IsAuthenticated,)
     pagination_class = StandardResultsSetPagination
 
     def get(self, request):
@@ -77,45 +72,31 @@ class ProjectListCreateView(APIView):
         search = request.query_params.get("search")
 
         if search:
-            projects = projects.filter(
-                title__icontains=search.strip()
-            )
+            projects = projects.filter(title__icontains=search.strip())
 
         project_status = request.query_params.get("status")
 
         if project_status:
             if project_status not in Project.Status.values:
-                raise serializers.ValidationError({
-                    "status": "Недопустимый статус проекта."
-                })
+                raise serializers.ValidationError({"status": "Недопустимый статус проекта."})
 
-            projects = projects.filter(
-                status=project_status
-            )
+            projects = projects.filter(status=project_status)
 
         skills = request.query_params.get("skills")
 
         if skills:
             try:
-                skill_ids = [
-                    int(skill_id)
-                    for skill_id in skills.split(",")
-                ]
+                skill_ids = [int(skill_id) for skill_id in skills.split(",")]
 
-                if (
-                    not skill_ids
-                    or any(skill_id <= 0 for skill_id in skill_ids)
-                ):
+                if not skill_ids or any(skill_id <= 0 for skill_id in skill_ids):
                     raise ValueError
 
             except ValueError as exc:
-                raise serializers.ValidationError({
-                    "skills": "Укажите ID навыков через запятую."
-                }) from exc
+                raise serializers.ValidationError(
+                    {"skills": "Укажите ID навыков через запятую."}
+                ) from exc
 
-            projects = projects.filter(
-                required_skills__id__in=skill_ids
-            ).distinct()
+            projects = projects.filter(required_skills__id__in=skill_ids).distinct()
 
         paginator = self.pagination_class()
 
@@ -130,18 +111,12 @@ class ProjectListCreateView(APIView):
             many=True,
         )
 
-        return paginator.get_paginated_response(
-            serializer.data
-        )
+        return paginator.get_paginated_response(serializer.data)
 
     def post(self, request):
-        serializer = ProjectSerializer(
-            data=request.data
-        )
+        serializer = ProjectSerializer(data=request.data)
 
-        serializer.is_valid(
-            raise_exception=True
-        )
+        serializer.is_valid(raise_exception=True)
 
         project = execute_service(
             create_project,
@@ -156,13 +131,10 @@ class ProjectListCreateView(APIView):
 
 
 class ProjectDetailView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = (IsAuthenticated,)
 
     def get_queryset(self, user):
-        return (
-            get_visible_projects(user)
-            .prefetch_related("required_skills")
-        )
+        return get_visible_projects(user).prefetch_related("required_skills")
 
     def get_object(self, request, pk):
         return get_object_or_404(
@@ -176,9 +148,7 @@ class ProjectDetailView(APIView):
             pk,
         )
 
-        return Response(
-            ProjectSerializer(project).data
-        )
+        return Response(ProjectSerializer(project).data)
 
     def put(self, request, pk):
         return self.update(request, pk)
@@ -198,9 +168,7 @@ class ProjectDetailView(APIView):
             partial=True,
         )
 
-        serializer.is_valid(
-            raise_exception=True
-        )
+        serializer.is_valid(raise_exception=True)
 
         project = execute_service(
             update_project,
@@ -211,13 +179,11 @@ class ProjectDetailView(APIView):
 
         project.refresh_from_db()
 
-        return Response(
-            ProjectSerializer(project).data
-        )
+        return Response(ProjectSerializer(project).data)
 
 
 class ProjectOpenView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = (IsAuthenticated,)
 
     def post(self, request, pk):
         project = get_visible_project(
@@ -231,13 +197,11 @@ class ProjectOpenView(APIView):
             actor=request.user,
         )
 
-        return Response(
-            ProjectSerializer(project).data
-        )
+        return Response(ProjectSerializer(project).data)
 
 
 class ProjectCloseView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = (IsAuthenticated,)
 
     def post(self, request, pk):
         project = get_visible_project(
@@ -251,13 +215,11 @@ class ProjectCloseView(APIView):
             actor=request.user,
         )
 
-        return Response(
-            ProjectSerializer(project).data
-        )
+        return Response(ProjectSerializer(project).data)
 
 
 class ProjectApplyView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = (IsAuthenticated,)
 
     def post(self, request, pk):
         project = get_visible_project(
@@ -265,13 +227,9 @@ class ProjectApplyView(APIView):
             pk,
         )
 
-        serializer = ApplyToProjectSerializer(
-            data=request.data
-        )
+        serializer = ApplyToProjectSerializer(data=request.data)
 
-        serializer.is_valid(
-            raise_exception=True
-        )
+        serializer.is_valid(raise_exception=True)
 
         membership = execute_service(
             apply_to_project,
@@ -287,7 +245,7 @@ class ProjectApplyView(APIView):
 
 
 class ProjectJoinView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = (IsAuthenticated,)
 
     def post(self, request, pk):
         project = get_visible_project(
@@ -317,7 +275,7 @@ class ProjectJoinView(APIView):
 
 
 class ProjectLeaveView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = (IsAuthenticated,)
 
     def post(self, request, pk):
         project = get_visible_project(
@@ -337,7 +295,7 @@ class ProjectLeaveView(APIView):
 
 
 class ProjectMembersView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = (IsAuthenticated,)
 
     def get(self, request, pk):
         project = get_visible_project(
@@ -356,7 +314,7 @@ class ProjectMembersView(APIView):
 
 
 class MembershipAcceptView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = (IsAuthenticated,)
 
     def post(self, request, pk):
         membership = get_visible_membership(
@@ -370,13 +328,11 @@ class MembershipAcceptView(APIView):
             actor=request.user,
         )
 
-        return Response(
-            ProjectMembershipSerializer(membership).data
-        )
+        return Response(ProjectMembershipSerializer(membership).data)
 
 
 class MembershipRejectView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = (IsAuthenticated,)
 
     def post(self, request, pk):
         membership = get_visible_membership(
@@ -390,6 +346,4 @@ class MembershipRejectView(APIView):
             actor=request.user,
         )
 
-        return Response(
-            ProjectMembershipSerializer(membership).data
-        )
+        return Response(ProjectMembershipSerializer(membership).data)

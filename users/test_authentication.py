@@ -2,7 +2,6 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
-
 User = get_user_model()
 
 
@@ -20,9 +19,7 @@ class UserAuthenticationTests(TestCase):
         self.register_url = reverse("users:register")
         self.login_url = reverse("users:login")
         self.logout_url = reverse("users:logout")
-        self.change_password_url = reverse(
-            "users:change-password"
-        )
+        self.change_password_url = reverse("users:change-password")
 
         self.register_data = {
             "name": "Petr",
@@ -52,9 +49,7 @@ class UserAuthenticationTests(TestCase):
 
         self.assertEqual(user.first_name, "Petr")
         self.assertEqual(user.last_name, "Petrov")
-        self.assertTrue(
-            user.check_password("AnotherPass!2026")
-        )
+        self.assertTrue(user.check_password("AnotherPass!2026"))
         self.assertNotEqual(
             user.password,
             self.register_data["password"],
@@ -81,9 +76,7 @@ class UserAuthenticationTests(TestCase):
             response.context["form"].errors,
         )
         self.assertEqual(
-            User.objects.filter(
-                email=self.user.email
-            ).count(),
+            User.objects.filter(email=self.user.email).count(),
             1,
         )
 
@@ -137,11 +130,7 @@ class UserAuthenticationTests(TestCase):
             "password",
             response.context["form"].errors,
         )
-        self.assertFalse(
-            User.objects.filter(
-                email=data["email"]
-            ).exists()
-        )
+        self.assertFalse(User.objects.filter(email=data["email"]).exists())
 
     def test_register_missing_required_field(self):
         data = {
@@ -199,9 +188,7 @@ class UserAuthenticationTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertTrue(
-            response.context["form"].non_field_errors()
-        )
+        self.assertTrue(response.context["form"].non_field_errors())
         self.assertNotIn(
             "_auth_user_id",
             self.client.session,
@@ -290,9 +277,7 @@ class UserAuthenticationTests(TestCase):
         )
 
     def test_change_password_requires_authentication(self):
-        response = self.client.get(
-            self.change_password_url
-        )
+        response = self.client.get(self.change_password_url)
 
         self.assertRedirects(
             response,
@@ -302,9 +287,7 @@ class UserAuthenticationTests(TestCase):
     def test_change_password_page(self):
         self.client.force_login(self.user)
 
-        response = self.client.get(
-            self.change_password_url
-        )
+        response = self.client.get(self.change_password_url)
 
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(
@@ -333,16 +316,10 @@ class UserAuthenticationTests(TestCase):
 
         self.user.refresh_from_db()
 
-        self.assertTrue(
-            self.user.check_password(new_password)
-        )
-        self.assertFalse(
-            self.user.check_password(self.password)
-        )
+        self.assertTrue(self.user.check_password(new_password))
+        self.assertFalse(self.user.check_password(self.password))
 
-        response = self.client.get(
-            self.change_password_url
-        )
+        response = self.client.get(self.change_password_url)
 
         self.assertEqual(response.status_code, 200)
 
@@ -366,9 +343,7 @@ class UserAuthenticationTests(TestCase):
 
         self.user.refresh_from_db()
 
-        self.assertTrue(
-            self.user.check_password(self.password)
-        )
+        self.assertTrue(self.user.check_password(self.password))
 
     def test_change_password_mismatch(self):
         self.client.force_login(self.user)
@@ -390,9 +365,7 @@ class UserAuthenticationTests(TestCase):
 
         self.user.refresh_from_db()
 
-        self.assertTrue(
-            self.user.check_password(self.password)
-        )
+        self.assertTrue(self.user.check_password(self.password))
 
     def test_session_authentication_in_api(self):
         self.client.post(
