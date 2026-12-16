@@ -100,6 +100,11 @@
     <h3>Навыки</h3>
 
     <div class="profile-skills">
+
+        {% if is_owner %}
+            {% csrf_token %}
+        {% endif %}
+
         <div id="skills-container"
              class="skills-container"
              data-user-id="{{ profile_user.pk }}">
@@ -108,7 +113,18 @@
 
                 <span class="skill-chip"
                       data-id="{{ skill.id }}">
+
                     {{ skill.name }}
+
+                    {% if is_owner %}
+                        <button type="button"
+                                class="remove-skill-btn"
+                                aria-label="Удалить"
+                                title="Удалить">
+                            ×
+                        </button>
+                    {% endif %}
+
                 </span>
 
             {% empty %}
@@ -119,7 +135,43 @@
 
             {% endfor %}
 
+            {% if is_owner %}
+
+                <button type="button"
+                        id="add-skill-btn"
+                        class="add-skill-btn">
+                    + Добавить навык
+                </button>
+
+            {% endif %}
+
         </div>
+
+        {% if is_owner %}
+
+        <div id="skill-input-wrapper"
+             class="skill-input-wrapper hidden">
+
+            <input type="text"
+                   id="skill-input"
+                   placeholder="Введите навык..."
+                   autocomplete="off"
+                   maxlength="100">
+
+            <ul id="skill-suggestions"
+                class="skill-suggestions hidden">
+            </ul>
+
+        </div>
+
+        <p id="skill-error"
+           class="skill-error"
+           role="alert"
+           hidden>
+        </p>
+
+        {% endif %}
+
     </div>
 
     <h3>Проекты ({{ projects|length }})</h3>
