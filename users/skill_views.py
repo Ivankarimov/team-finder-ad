@@ -114,25 +114,18 @@ def add_skill_view(request, pk):
 
         name = name.strip()
 
-        if not name or len(name) > 100 or "\x00" in name:
+        if not name or len(name) > Skill.NAME_MAX_LENGTH or "\x00" in name:
             return JsonResponse(
                 {
                     "error": (
                         "Название должно содержать "
-                        "от 1 до 100 символов."
+                        f"от 1 до {Skill.NAME_MAX_LENGTH} символов."
                     )
                 },
                 status=400,
             )
 
-        skill = Skill.objects.filter(
-            name__iexact=name,
-        ).order_by("id").first()
-
-        if skill is None:
-            skill, created = Skill.objects.get_or_create(
-                name=name,
-            )
+        skill, created = Skill.get_or_create_by_name(name)
 
     added = not user.skills.filter(
         pk=skill.pk,

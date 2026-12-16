@@ -71,6 +71,8 @@ class ProfileMigrationTests(TransactionTestCase):
     def test_existing_profiles(self):
         old = [("users", "0002_user_about_user_github_url_alter_user_phone")]
         new = [("users", "0003_profile_validation")]
+        latest = MigrationExecutor(connection).loader.graph.leaf_nodes()
+        self.addCleanup(lambda: MigrationExecutor(connection).migrate(latest))
         state = MigrationExecutor(connection).migrate(old)
         users = state.apps.get_model("users", "User").objects
         first = users.create(email="first@example.org", phone="+7 (999) 123-45-67")

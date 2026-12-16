@@ -274,12 +274,18 @@ class UserSkillsTests(TestCase):
 
         self.assertEqual(response.status_code, 400)
 
+    def test_add_skill_at_limit(self):
+        self.client.force_login(self.user)
+        response = self.post_json(self.add_url, {"name": "я" * 124})
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(self.user.skills.filter(name="я" * 124).exists())
+
     def test_add_skill_name_max_length(self):
         self.client.force_login(self.user)
 
         response = self.post_json(
             self.add_url,
-            {"name": "a" * 101},
+            {"name": "a" * 125},
         )
 
         self.assertEqual(response.status_code, 400)

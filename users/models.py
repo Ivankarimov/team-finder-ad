@@ -1,6 +1,7 @@
 from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
 from django.db import models
+from django.db.models.functions import Lower
 from django.contrib.auth.base_user import BaseUserManager
 from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin
 
@@ -45,10 +46,28 @@ class UserManager(BaseUserManager):
 class Skill(models.Model):
     """Навык пользователя."""
 
-    name = models.CharField(max_length=100, unique=True)
+    NAME_MAX_LENGTH = 124
+    name = models.CharField(max_length=NAME_MAX_LENGTH)
+
+    @classmethod
+    def get_or_create_by_name(cls, name):
+        name = name.strip()
+        matching = cls.objects.alias(key=Lower("name")).filter(key=Lower(models.Value(name)))
+        return matching.get_or_create(defaults={"name": name})
+
+    def save(self, *args, **kwargs):
+        self.name = self.name.strip()
+        return super().save(*args, **kwargs)
 
     class Meta:
         ordering = ["name"]
+        constraints = [
+            models.UniqueConstraint(Lower("name"), name="unique_skill_name_lower"),
+            models.CheckConstraint(
+                condition=~models.Q(name__regex=r"^\s|\s$|^$"),
+                name="skill_name_not_blank_or_padded",
+            ),
+        ]
         verbose_name = "Навык"
         verbose_name_plural = "Навыки"
 
