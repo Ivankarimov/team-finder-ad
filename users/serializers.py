@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from .models import User, Skill
+from .validators import validate_profile_phone
 
 
 class PublicUserSerializer(serializers.ModelSerializer):
@@ -50,6 +51,9 @@ class UserProfileSerializer(serializers.ModelSerializer):
             "skills",
             "date_joined",
         )
+
+    def validate_phone(self, value):
+        return validate_profile_phone(value, self.instance)
 
     def validate_avatar(self, avatar):
         if avatar and avatar.size > 5 * 1024 * 1024:

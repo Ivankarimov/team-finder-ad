@@ -1,13 +1,11 @@
+from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
 from django.db import models
 from django.contrib.auth.base_user import BaseUserManager
 from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin
 
 
-phone_validator = RegexValidator(
-    regex=r"^\+?[0-9][0-9 ()-]{5,19}$",
-    message="Введите корректный номер телефона.",
-)
+from .validators import normalize_phone
 
 github_validator = RegexValidator(
     regex=r"^https://github\.com/[a-zA-Z0-9-]+/?$",
@@ -61,18 +59,17 @@ class User(AbstractBaseUser, PermissionsMixin):
     """Пользователь платформы Team Finder."""
 
     email = models.EmailField(unique=True)
-    first_name = models.CharField(max_length=150)
-    last_name = models.CharField(max_length=150)
+    first_name = models.CharField(max_length=124)
+    last_name = models.CharField(max_length=124)
 
     about = models.TextField(
-        max_length=1000,
+        max_length=256,
         blank=True,
     )
 
     phone = models.CharField(
-        max_length=20,
+        max_length=12,
         blank=True,
-        validators=[phone_validator],
     )
 
     github_url = models.URLField(
@@ -102,9 +99,30 @@ class User(AbstractBaseUser, PermissionsMixin):
     REQUIRED_FIELDS = ["first_name", "last_name"]
 
     class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["phone"], condition=~models.Q(phone=""), name="unique_nonempty_phone"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(phone="") | models.Q(phone__regex=r"^\+7[0-9]{10}$"),
+                name="canonical_phone",
+            ),
+        ]
         ordering = ["id"]
         verbose_name = "Пользователь"
         verbose_name_plural = "Пользователи"
+
+    def clean(self):
+        super().clean()
+        if self.phone:
+            try:
+                self.phone = normalize_phone(self.phone)
+            except ValidationError as error:
+                raise ValidationError({"phone": error}) from error
+
+    def save(self, *args, **kwargs):
+        self.phone = normalize_phone(self.phone)
+        return super().save(*args, **kwargs)
 
     def __str__(self):
         return self.email

@@ -4,6 +4,7 @@ from django.contrib.auth.forms import UserChangeForm, UserCreationForm
 from django.contrib.auth.password_validation import validate_password
 
 from .models import User
+from .validators import validate_profile_phone
 
 
 class CustomUserCreationForm(UserCreationForm):
@@ -21,11 +22,11 @@ class CustomUserChangeForm(UserChangeForm):
 class RegisterForm(forms.Form):
     name = forms.CharField(
         label="Имя",
-        max_length=150,
+        max_length=124,
     )
     surname = forms.CharField(
         label="Фамилия",
-        max_length=150,
+        max_length=124,
     )
     email = forms.EmailField(
         label="Email",
@@ -150,7 +151,7 @@ class ProfileEditForm(forms.ModelForm):
             ),
             "phone": forms.TextInput(
                 attrs={
-                    "placeholder": "+7 (999) 123-45-67",
+                    "placeholder": "+79991234567",
                     "type": "tel",
                 }
             ),
@@ -166,6 +167,9 @@ class ProfileEditForm(forms.ModelForm):
                 }
             ),
         }
+
+    def clean_phone(self):
+        return validate_profile_phone(self.cleaned_data["phone"], self.instance)
 
     def clean_avatar(self):
         avatar = self.cleaned_data.get("avatar")
