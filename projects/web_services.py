@@ -12,7 +12,7 @@ from .services import (
 
 
 @transaction.atomic
-def publish_project(*, owner, title, description, status):
+def publish_project(*, owner, name, description, status, github_url=""):
     if status not in (
         Project.Status.OPEN,
         Project.Status.CLOSED,
@@ -21,8 +21,9 @@ def publish_project(*, owner, title, description, status):
 
     project = create_project(
         owner=owner,
-        title=title,
+        name=name,
         description=description,
+        github_url=github_url,
     )
 
     project = open_project(
@@ -44,8 +45,9 @@ def edit_published_project(
     *,
     project,
     actor,
-    title,
+    name,
     description,
+    github_url="",
     status,
 ):
     if status not in (
@@ -57,11 +59,12 @@ def edit_published_project(
     project = update_project(
         project=project,
         actor=actor,
-        title=title,
+        name=name,
         description=description,
+        github_url=github_url,
     )
 
-    if project.status == status:
+    if not project.is_draft and project.status == status:
         return project
 
     if status == Project.Status.OPEN:
@@ -70,7 +73,7 @@ def edit_published_project(
             actor=actor,
         )
 
-    if project.status == Project.Status.DRAFT:
+    if project.is_draft:
         project = open_project(
             project=project,
             actor=actor,
@@ -94,7 +97,7 @@ def join_project(*, project, user, role):
     if project.owner_id == user.pk:
         raise ValidationError("Нельзя присоединиться к собственному проекту.")
 
-    if project.status != Project.Status.OPEN:
+    if project.is_draft or project.status != Project.Status.OPEN:
         raise ValidationError("Набор участников закрыт.")
 
     if role not in ProjectMembership.Role.values:

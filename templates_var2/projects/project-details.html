@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}{{ project.title }}{% endblock %}
+{% block title %}{{ project.name }}{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'css/project_details.css' %}">
@@ -56,9 +56,9 @@
 
                 <span class="project-status-black">
 
-                    {% if project.status == "OPEN" %}
+                    {% if not project.is_draft and project.status == "open" %}
                         Открыт
-                    {% elif project.status == "CLOSED" %}
+                    {% elif not project.is_draft and project.status == "closed" %}
                         Закрыт
                     {% else %}
                         Черновик
@@ -73,9 +73,12 @@
         <div class="project-card-body">
 
             <h2 class="project-title">
-                {{ project.title }}
+                {{ project.name }}
             </h2>
 
+            {% if project.github_url %}
+                <a href="{{ project.github_url }}">GitHub проекта</a>
+            {% endif %}
             <p class="project-description project-description-full">
                 {{ project.description }}
             </p>
@@ -118,7 +121,7 @@
 
                 </a>
 
-                {% if project.status == "OPEN" %}
+                {% if not project.is_draft and project.status == "open" %}
 
                     <form method="post"
                           action="{% url 'projects:close' project.pk %}"
@@ -167,7 +170,7 @@
 
                     </form>
 
-                {% elif project.status == "OPEN" %}
+                {% elif not project.is_draft and project.status == "open" %}
 
                     <form method="post"
                           action="{% url 'projects:join' project.pk %}"
@@ -193,7 +196,7 @@
 
                 {% endif %}
 
-            {% elif project.status == "OPEN" %}
+            {% elif not project.is_draft and project.status == "open" %}
 
                 <a href="{% url 'users:login' %}?next={{ request.path|urlencode }}"
                    class="black-button">

@@ -1,6 +1,7 @@
+from http import HTTPStatus
+
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.core.paginator import Paginator
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import (
@@ -8,6 +9,9 @@ from django.views.decorators.http import (
     require_http_methods,
     require_POST,
 )
+
+from core.forms import submitted_data
+from core.pagination import paginate
 
 from .forms import ProjectForm, ProjectJoinForm
 from .models import Project, ProjectMembership
@@ -26,23 +30,23 @@ from .web_services import (
 )
 
 
-def get_visible_project(request, pk):
+def get_visible_project(request, project_id):
     queryset = Project.objects.select_related("owner")
 
     if request.user.is_authenticated:
-        queryset = queryset.filter(Q(owner=request.user) | ~Q(status=Project.Status.DRAFT))
+        queryset = queryset.filter(Q(owner=request.user) | ~Q(is_draft=True))
     else:
         queryset = queryset.exclude(
-            status=Project.Status.DRAFT,
+            is_draft=True,
         )
 
-    return get_object_or_404(queryset, pk=pk)
+    return get_object_or_404(queryset, pk=project_id)
 
 
-def get_owned_project(request, pk):
+def get_owned_project(request, project_id):
     project = get_object_or_404(
         Project,
-        pk=pk,
+        pk=project_id,
     )
 
     if project.owner_id != request.user.pk:
@@ -57,7 +61,7 @@ def render_project_details(
     *,
     join_form=None,
     error=None,
-    status=200,
+    status=HTTPStatus.OK,
 ):
     is_owner = request.user.is_authenticated and project.owner_id == request.user.pk
 
@@ -107,32 +111,24 @@ def home_view(request):
 def project_list_view(request):
     projects = (
         Project.objects.exclude(
-            status=Project.Status.DRAFT,
+            is_draft=True,
         )
         .select_related("owner")
         .only(
-            "title",
+            "name",
             "description",
+            "is_draft",
             "status",
             "created_at",
             "owner__avatar",
             "owner__first_name",
             "owner__last_name",
         )
-        .annotate(
-            participants_count=Count(
-                "memberships",
-                filter=Q(memberships__status=(ProjectMembership.Status.ACCEPTED)),
-            )
-        )
+        .annotate(participants_count=Count("participants"))
         .order_by("-created_at", "-id")
     )
 
-    paginator = Paginator(projects, 12)
-
-    page_obj = paginator.get_page(
-        request.GET.get("page"),
-    )
+    page_obj = paginate(request, projects)
 
     return render(
         request,
@@ -145,10 +141,10 @@ def project_list_view(request):
 
 
 @require_GET
-def project_detail_view(request, pk):
+def project_detail_view(request, project_id):
     project = get_visible_project(
         request,
-        pk,
+        project_id,
     )
 
     return render_project_details(
@@ -160,9 +156,9 @@ def project_detail_view(request, pk):
 @login_required
 @require_http_methods(["GET", "POST"])
 def project_create_view(request):
-    form = ProjectForm(request.POST if request.method == "POST" else None)
+    form = ProjectForm(submitted_data(request))
 
-    if request.method == "POST" and form.is_valid():
+    if form.is_valid():
         try:
             project = publish_project(
                 owner=request.user,
@@ -173,7 +169,7 @@ def project_create_view(request):
         else:
             return redirect(
                 "projects:detail",
-                pk=project.pk,
+                project_id=project.pk,
             )
 
     return render(
@@ -188,24 +184,24 @@ def project_create_view(request):
 
 @login_required
 @require_http_methods(["GET", "POST"])
-def project_edit_view(request, pk):
+def project_edit_view(request, project_id):
     project = get_owned_project(
         request,
-        pk,
+        project_id,
     )
 
     initial = {}
 
-    if project.status == Project.Status.DRAFT:
+    if project.is_draft:
         initial["status"] = Project.Status.OPEN
 
     form = ProjectForm(
-        request.POST if request.method == "POST" else None,
+        submitted_data(request),
         instance=project,
         initial=initial,
     )
 
-    if request.method == "POST" and form.is_valid():
+    if form.is_valid():
         try:
             project = edit_published_project(
                 project=project,
@@ -217,7 +213,7 @@ def project_edit_view(request, pk):
         else:
             return redirect(
                 "projects:detail",
-                pk=project.pk,
+                project_id=project.pk,
             )
 
     return render(
@@ -233,10 +229,10 @@ def project_edit_view(request, pk):
 
 @login_required
 @require_POST
-def project_open_view(request, pk):
+def project_open_view(request, project_id):
     project = get_owned_project(
         request,
-        pk,
+        project_id,
     )
 
     try:
@@ -249,21 +245,21 @@ def project_open_view(request, pk):
             request,
             project,
             error=" ".join(error.messages),
-            status=400,
+            status=HTTPStatus.BAD_REQUEST,
         )
 
     return redirect(
         "projects:detail",
-        pk=project.pk,
+        project_id=project.pk,
     )
 
 
 @login_required
 @require_POST
-def project_close_view(request, pk):
+def project_close_view(request, project_id):
     project = get_owned_project(
         request,
-        pk,
+        project_id,
     )
 
     try:
@@ -276,21 +272,21 @@ def project_close_view(request, pk):
             request,
             project,
             error=" ".join(error.messages),
-            status=400,
+            status=HTTPStatus.BAD_REQUEST,
         )
 
     return redirect(
         "projects:detail",
-        pk=project.pk,
+        project_id=project.pk,
     )
 
 
 @login_required
 @require_POST
-def project_join_view(request, pk):
+def project_join_view(request, project_id):
     project = get_visible_project(
         request,
-        pk,
+        project_id,
     )
 
     form = ProjectJoinForm(request.POST)
@@ -300,7 +296,7 @@ def project_join_view(request, pk):
             request,
             project,
             join_form=form,
-            status=400,
+            status=HTTPStatus.BAD_REQUEST,
         )
 
     try:
@@ -315,21 +311,21 @@ def project_join_view(request, pk):
             project,
             join_form=form,
             error=" ".join(error.messages),
-            status=400,
+            status=HTTPStatus.BAD_REQUEST,
         )
 
     return redirect(
         "projects:detail",
-        pk=project.pk,
+        project_id=project.pk,
     )
 
 
 @login_required
 @require_POST
-def project_leave_view(request, pk):
+def project_leave_view(request, project_id):
     project = get_visible_project(
         request,
-        pk,
+        project_id,
     )
 
     try:
@@ -342,21 +338,21 @@ def project_leave_view(request, pk):
             request,
             project,
             error=" ".join(error.messages),
-            status=400,
+            status=HTTPStatus.BAD_REQUEST,
         )
 
     return redirect(
         "projects:detail",
-        pk=project.pk,
+        project_id=project.pk,
     )
 
 
 @login_required
 @require_POST
-def application_accept_view(request, pk, membership_id):
+def application_accept_view(request, project_id, membership_id):
     project = get_owned_project(
         request,
-        pk,
+        project_id,
     )
 
     membership = get_object_or_404(
@@ -375,21 +371,21 @@ def application_accept_view(request, pk, membership_id):
             request,
             project,
             error=" ".join(error.messages),
-            status=400,
+            status=HTTPStatus.BAD_REQUEST,
         )
 
     return redirect(
         "projects:detail",
-        pk=project.pk,
+        project_id=project.pk,
     )
 
 
 @login_required
 @require_POST
-def application_reject_view(request, pk, membership_id):
+def application_reject_view(request, project_id, membership_id):
     project = get_owned_project(
         request,
-        pk,
+        project_id,
     )
 
     membership = get_object_or_404(
@@ -408,10 +404,10 @@ def application_reject_view(request, pk, membership_id):
             request,
             project,
             error=" ".join(error.messages),
-            status=400,
+            status=HTTPStatus.BAD_REQUEST,
         )
 
     return redirect(
         "projects:detail",
-        pk=project.pk,
+        project_id=project.pk,
     )

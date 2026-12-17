@@ -19,7 +19,7 @@ class QueryCountTests(TestCase):
     @classmethod
     def add_project(cls, index):
         project = Project.objects.create(
-            owner=cls.owner, title=f"Проект {index}", status=Project.Status.OPEN
+            owner=cls.owner, name=f"Проект {index}", status=Project.Status.OPEN
         )
         project.required_skills.add(cls.skill)
         return project

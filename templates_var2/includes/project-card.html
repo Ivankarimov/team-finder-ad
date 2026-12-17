@@ -42,7 +42,7 @@
         <h3 class="project-card-title">
 
             <a href="{% url 'projects:detail' project.pk %}">
-                {{ project.title }}
+                {{ project.name }}
             </a>
 
         </h3>
@@ -57,9 +57,9 @@
 
         <span class="project-status-black">
 
-            {% if project.status == "OPEN" %}
+            {% if not project.is_draft and project.status == "open" %}
                 Открыт
-            {% elif project.status == "CLOSED" %}
+            {% elif not project.is_draft and project.status == "closed" %}
                 Закрыт
             {% else %}
                 Черновик

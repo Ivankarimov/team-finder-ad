@@ -2,7 +2,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
-from .models import Skill
+from users.models import Skill
 
 User = get_user_model()
 
@@ -297,7 +297,7 @@ class ParticipantsTests(TestCase):
 
         profile_url = reverse(
             "users:profile",
-            kwargs={"pk": self.user.pk},
+            kwargs={"user_id": self.user.pk},
         )
 
         self.assertContains(

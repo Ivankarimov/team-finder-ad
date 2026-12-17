@@ -31,7 +31,7 @@ class UserProfileTests(TestCase):
 
         self.profile_url = reverse(
             "users:profile",
-            kwargs={"pk": self.user.pk},
+            kwargs={"user_id": self.user.pk},
         )
 
         self.edit_url = reverse("users:edit-profile")
@@ -70,7 +70,7 @@ class UserProfileTests(TestCase):
         response = self.client.get(
             reverse(
                 "users:profile",
-                kwargs={"pk": 999999},
+                kwargs={"user_id": 999999},
             )
         )
 
@@ -381,7 +381,7 @@ class UserProfileTests(TestCase):
     def test_profile_displays_open_projects(self):
         Project.objects.create(
             owner=self.user,
-            title="Open project",
+            name="Open project",
             description="Project description",
             status=Project.Status.OPEN,
         )
@@ -396,9 +396,10 @@ class UserProfileTests(TestCase):
     def test_draft_project_hidden_from_guest(self):
         Project.objects.create(
             owner=self.user,
-            title="Private draft",
+            name="Private draft",
             description="Project description",
-            status=Project.Status.DRAFT,
+            is_draft=True,
+            status=Project.Status.CLOSED,
         )
 
         response = self.client.get(self.profile_url)
@@ -411,9 +412,10 @@ class UserProfileTests(TestCase):
     def test_owner_can_see_draft_project(self):
         Project.objects.create(
             owner=self.user,
-            title="Private draft",
+            name="Private draft",
             description="Project description",
-            status=Project.Status.DRAFT,
+            is_draft=True,
+            status=Project.Status.CLOSED,
         )
 
         self.client.force_login(self.user)
@@ -428,7 +430,7 @@ class UserProfileTests(TestCase):
     def test_only_accepted_memberships_are_counted(self):
         project = Project.objects.create(
             owner=self.user,
-            title="Test project",
+            name="Test project",
             description="Project description",
             status=Project.Status.OPEN,
         )

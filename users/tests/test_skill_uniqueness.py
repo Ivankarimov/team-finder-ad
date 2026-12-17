@@ -5,7 +5,7 @@ from django.db import IntegrityError, connection, connections, transaction
 from django.db.migrations.executor import MigrationExecutor
 from django.test import TestCase, TransactionTestCase
 
-from .models import Skill
+from users.models import Skill
 
 
 class SkillConstraintTests(TestCase):
@@ -69,5 +69,5 @@ class SkillMigrationTests(TransactionTestCase):
         self.assertEqual(skills.get().name, "Python")
         for user in users.all():
             self.assertEqual(user.skills.get().pk, original.pk)
-        for project in projects.all():
+        for project in projects.only("id"):
             self.assertEqual(project.required_skills.get().pk, original.pk)

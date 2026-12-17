@@ -2,7 +2,7 @@ from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
 from django.urls import reverse
 
-from .models import Project, ProjectMembership
+from projects.models import Project, ProjectMembership
 
 User = get_user_model()
 
@@ -26,23 +26,24 @@ class ProjectWebTests(TestCase):
 
         cls.project = Project.objects.create(
             owner=cls.owner,
-            title="Team Finder",
+            name="Team Finder",
             description="Platform for developers",
             status=Project.Status.OPEN,
         )
 
         cls.closed_project = Project.objects.create(
             owner=cls.owner,
-            title="Closed project",
+            name="Closed project",
             description="Closed description",
             status=Project.Status.CLOSED,
         )
 
         cls.draft = Project.objects.create(
             owner=cls.owner,
-            title="Private draft",
+            name="Private draft",
             description="Private description",
-            status=Project.Status.DRAFT,
+            is_draft=True,
+            status=Project.Status.CLOSED,
         )
 
     def setUp(self):
@@ -66,7 +67,7 @@ class ProjectWebTests(TestCase):
         )
 
         self.project_data = {
-            "title": "New project",
+            "name": "New project",
             "description": "New project description",
             "status": Project.Status.OPEN,
         }
@@ -74,7 +75,7 @@ class ProjectWebTests(TestCase):
     def project_url(self, action, project):
         return reverse(
             f"projects:{action}",
-            kwargs={"pk": project.pk},
+            kwargs={"project_id": project.pk},
         )
 
     def create_membership(
@@ -108,14 +109,14 @@ class ProjectWebTests(TestCase):
     def test_project_list_contains_published_projects(self):
         response = self.client.get(self.list_url)
 
-        self.assertContains(response, self.project.title)
+        self.assertContains(response, self.project.name)
         self.assertContains(
             response,
-            self.closed_project.title,
+            self.closed_project.name,
         )
         self.assertNotContains(
             response,
-            self.draft.title,
+            self.draft.name,
         )
 
     def test_project_list_ordering(self):
@@ -133,7 +134,7 @@ class ProjectWebTests(TestCase):
             [
                 Project(
                     owner=self.owner,
-                    title=f"Project {i}",
+                    name=f"Project {i}",
                     description="Description",
                     status=Project.Status.OPEN,
                 )
@@ -162,7 +163,7 @@ class ProjectWebTests(TestCase):
             [
                 Project(
                     owner=self.owner,
-                    title=f"Project {i}",
+                    name=f"Project {i}",
                     description="Description",
                     status=Project.Status.OPEN,
                 )
@@ -186,7 +187,7 @@ class ProjectWebTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(
             response,
-            self.project.title,
+            self.project.name,
         )
         self.assertContains(
             response,
@@ -216,7 +217,7 @@ class ProjectWebTests(TestCase):
         response = self.client.get(
             reverse(
                 "projects:detail",
-                kwargs={"pk": 999999},
+                kwargs={"project_id": 999999},
             )
         )
 
@@ -240,14 +241,14 @@ class ProjectWebTests(TestCase):
 
     def test_publish_and_edit_without_description(self):
         self.client.force_login(self.owner)
-        data = {"title": "Без описания", "status": Project.Status.OPEN}
+        data = {"name": "Без описания", "status": Project.Status.OPEN}
         response = self.client.post(self.create_url, data)
-        project = Project.objects.get(title=data["title"])
+        project = Project.objects.get(name=data["name"])
         self.assertRedirects(response, self.project_url("detail", project))
-        response = self.client.post(self.project_url("edit", project), {**data, "title": "Идея"})
+        response = self.client.post(self.project_url("edit", project), {**data, "name": "Идея"})
         self.assertRedirects(response, self.project_url("detail", project))
         project.refresh_from_db()
-        self.assertEqual((project.title, project.description), ("Идея", ""))
+        self.assertEqual((project.name, project.description), ("Идея", ""))
 
     def test_create_open_project(self):
         self.client.force_login(self.owner)
@@ -257,7 +258,7 @@ class ProjectWebTests(TestCase):
             self.project_data,
         )
 
-        project = Project.objects.get(title="New project")
+        project = Project.objects.get(name="New project")
 
         self.assertEqual(project.owner, self.owner)
         self.assertEqual(
@@ -281,7 +282,7 @@ class ProjectWebTests(TestCase):
             },
         )
 
-        project = Project.objects.get(title="New project")
+        project = Project.objects.get(name="New project")
 
         self.assertEqual(
             project.status,
@@ -300,17 +301,17 @@ class ProjectWebTests(TestCase):
             self.create_url,
             {
                 **self.project_data,
-                "title": "",
+                "name": "",
             },
         )
 
         self.assertEqual(response.status_code, 200)
         self.assertIn(
-            "title",
+            "name",
             response.context["form"].errors,
         )
 
-        self.assertFalse(Project.objects.filter(title="New project").exists())
+        self.assertFalse(Project.objects.filter(name="New project").exists())
 
     def test_create_project_invalid_status(self):
         self.client.force_login(self.owner)
@@ -340,7 +341,7 @@ class ProjectWebTests(TestCase):
             },
         )
 
-        project = Project.objects.get(title="New project")
+        project = Project.objects.get(name="New project")
 
         self.assertEqual(project.owner, self.owner)
 
@@ -353,8 +354,8 @@ class ProjectWebTests(TestCase):
         self.assertTrue(response.context["is_edit"])
 
         self.assertEqual(
-            response.context["form"].initial["title"],
-            self.project.title,
+            response.context["form"].initial["name"],
+            self.project.name,
         )
 
     def test_owner_can_edit_project(self):
@@ -373,8 +374,8 @@ class ProjectWebTests(TestCase):
         self.project.refresh_from_db()
 
         self.assertEqual(
-            self.project.title,
-            self.project_data["title"],
+            self.project.name,
+            self.project_data["name"],
         )
 
     def test_edit_project_status(self):
@@ -413,7 +414,7 @@ class ProjectWebTests(TestCase):
         self.project.refresh_from_db()
 
         self.assertEqual(
-            self.project.title,
+            self.project.name,
             "Team Finder",
         )
 
@@ -683,7 +684,7 @@ class ProjectWebTests(TestCase):
             reverse(
                 "projects:application-accept",
                 kwargs={
-                    "pk": self.project.pk,
+                    "project_id": self.project.pk,
                     "membership_id": membership.pk,
                 },
             )
@@ -712,7 +713,7 @@ class ProjectWebTests(TestCase):
             reverse(
                 "projects:application-reject",
                 kwargs={
-                    "pk": self.project.pk,
+                    "project_id": self.project.pk,
                     "membership_id": membership.pk,
                 },
             )
@@ -741,7 +742,7 @@ class ProjectWebTests(TestCase):
             reverse(
                 "projects:application-accept",
                 kwargs={
-                    "pk": self.project.pk,
+                    "project_id": self.project.pk,
                     "membership_id": membership.pk,
                 },
             )

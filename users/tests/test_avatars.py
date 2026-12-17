@@ -1,13 +1,15 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from django.core.files.base import ContentFile
 from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.urls import reverse
-from PIL import Image
+from PIL import Image, ImageChops
 
-from .models import User
+from users import avatars
+from users.models import User
 
 
 class AvatarTests(TestCase):
@@ -71,3 +73,18 @@ class AvatarTests(TestCase):
         user.save()
         user.refresh_from_db()
         self.assertFalse(user.avatar)
+
+    def test_letter_fits_canvas(self):
+        for fonts in (avatars.FONT_NAMES, ()):
+            with patch.object(avatars, "FONT_NAMES", fonts):
+                for size in ((64, 64), (180, 120), (256, 256)):
+                    for name in ("Щ", "W", "Ё", None):
+                        with (
+                            self.subTest(fonts=fonts, size=size, name=name),
+                            Image.open(avatars.generate_avatar(name, size)) as image,
+                        ):
+                            background = Image.new("RGB", size, image.getpixel((0, 0)))
+                            bounds = ImageChops.difference(image, background).getbbox()
+                            self.assertIsNotNone(bounds)
+                            left, top, right, bottom = bounds
+                            self.assertGreater(min(left, top, size[0] - right, size[1] - bottom), 0)

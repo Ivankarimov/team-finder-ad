@@ -1,3 +1,4 @@
+from django.contrib.auth import get_user_model
 from django.db.models import Q
 from rest_framework import serializers
 from rest_framework.generics import (
@@ -10,13 +11,15 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 
 from core.pagination import StandardResultsSetPagination
 
-from .models import Skill, User
+from .models import Skill
 from .serializers import (
     PublicUserSerializer,
     SkillSerializer,
     UserProfileSerializer,
     UserSkillsSerializer,
 )
+
+User = get_user_model()
 
 
 class MyProfileView(RetrieveUpdateAPIView):
@@ -28,6 +31,7 @@ class MyProfileView(RetrieveUpdateAPIView):
 
 
 class PublicProfileView(RetrieveAPIView):
+    lookup_url_kwarg = "user_id"
     queryset = User.objects.filter(
         is_active=True,
     ).prefetch_related("skills")

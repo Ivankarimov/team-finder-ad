@@ -34,13 +34,18 @@
         {% csrf_token %}
 
         <div class="form-field">
-            {{ form.title.label_tag }}
-            {{ form.title }}
+            {{ form.name.label_tag }}
+            {{ form.name }}
         </div>
 
         <div class="form-field">
             {{ form.description.label_tag }}
             {{ form.description }}
+        </div>
+
+        <div class="form-field">
+            {{ form.github_url.label_tag }}
+            {{ form.github_url }}
         </div>
 
         <div class="form-field">

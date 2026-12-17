@@ -3,6 +3,8 @@
 Сервис для поиска команды в pet-проект. Владелец профиля добавляет и удаляет
 навыки без перезагрузки страницы. Участников можно фильтровать по навыку.
 
+Автор — Ivan Karimov. Профиль на GitHub — [Ivankarimov](https://github.com/Ivankarimov).
+
 ## 1. Виртуальное окружение
 
 Для запуска нужны Python 3.12, uv, Docker с Compose и системный шрифт
@@ -107,11 +109,28 @@ uv run python manage.py runserver
   например `{"role": "BACKEND"}`. Для выхода есть `POST /api/projects/<id>/leave/`.
   Существующий `POST /api/projects/<id>/apply/` оставлен для заявок с подтверждением.
   При ожидающей или отклонённой заявке прямое вступление недоступно.
-- В HTML доступны открытые и закрытые проекты. Статус черновика сохранён
-  для API. Чужие черновики скрыты.
 - Публичные контакты видны в HTML-профиле. Публичный API не возвращает телефон
-  и email. Ссылка GitHub относится к профилю пользователя. Отдельного поля
-  репозитория в проекте нет, поскольку оно не входит в основную форму варианта 2.
+  и email.
+
+### Проекты после ревью
+
+В HTML и REST вместо `title` используется обязательное поле `name` (до 200 символов).
+Описание и отдельная ссылка проекта `github_url` необязательны. Ссылка вида
+`https://github.com/owner/repository` отображается на странице проекта.
+Для статуса и фильтра `?status=` допустимы только `open` и `closed`.
+
+Форма создания сразу публикует проект. Запрос `POST /api/projects/` создаёт
+приватный черновик с `is_draft=true` и `status=closed`. Только автор видит
+его и может опубликовать через `POST /api/projects/<project_id>/open/`
+или сохранение формы редактирования. Закрытие набора через `close/` сохраняет
+публичность. API определяет владельца, статус и приватность на сервере.
+
+Миграции переименовывают поле названия, переводят статусы в нижний регистр
+и сохраняют приватность старых черновиков. Связи `project.participants`
+и `user.participated_projects` читают представление PostgreSQL, которое
+выбирает только принятые заявки из `ProjectMembership`. Роли и даты хранятся
+там же. Для изменения состава используйте сервисы вступления, выхода и обработки
+заявок. Список участников доступен через `GET /api/projects/<project_id>/members/`.
 
 ## 5. Проверки и администрирование
 
@@ -119,6 +138,7 @@ uv run python manage.py runserver
 uv run python manage.py check
 uv run python manage.py makemigrations --check --dry-run
 uv run python manage.py test
+uv run python manage.py test projects.tests.test_review users.tests.test_avatars core.tests.test_query_counts
 uv run ruff check .
 uv run ruff format --check .
 ```

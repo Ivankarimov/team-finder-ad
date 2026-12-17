@@ -23,28 +23,30 @@ class ProjectDraftPermissionsTests(APITestCase):
 
         cls.owner_draft = Project.objects.create(
             owner=cls.owner,
-            title="Owner draft",
+            name="Owner draft",
             description="Private owner project",
-            status=Project.Status.DRAFT,
+            is_draft=True,
+            status=Project.Status.CLOSED,
         )
 
         cls.other_draft = Project.objects.create(
             owner=cls.other_user,
-            title="Other draft",
+            name="Other draft",
             description="Private other project",
-            status=Project.Status.DRAFT,
+            is_draft=True,
+            status=Project.Status.CLOSED,
         )
 
         cls.open_project = Project.objects.create(
             owner=cls.owner,
-            title="Open project",
+            name="Open project",
             description="Public open project",
             status=Project.Status.OPEN,
         )
 
         cls.closed_project = Project.objects.create(
             owner=cls.owner,
-            title="Closed project",
+            name="Closed project",
             description="Public closed project",
             status=Project.Status.CLOSED,
         )
@@ -54,17 +56,17 @@ class ProjectDraftPermissionsTests(APITestCase):
 
         self.owner_detail_url = reverse(
             "project-detail",
-            kwargs={"pk": self.owner_draft.pk},
+            kwargs={"project_id": self.owner_draft.pk},
         )
 
         self.other_detail_url = reverse(
             "project-detail",
-            kwargs={"pk": self.other_draft.pk},
+            kwargs={"project_id": self.other_draft.pk},
         )
 
         self.open_detail_url = reverse(
             "project-detail",
-            kwargs={"pk": self.open_project.pk},
+            kwargs={"project_id": self.open_project.pk},
         )
 
     def test_owner_sees_own_draft_in_list(self):
@@ -161,7 +163,7 @@ class ProjectDraftPermissionsTests(APITestCase):
         response = self.client.patch(
             self.other_detail_url,
             {
-                "title": "Hacked title",
+                "name": "Hacked name",
             },
         )
 
@@ -173,7 +175,7 @@ class ProjectDraftPermissionsTests(APITestCase):
         self.other_draft.refresh_from_db()
 
         self.assertEqual(
-            self.other_draft.title,
+            self.other_draft.name,
             "Other draft",
         )
 
@@ -182,7 +184,7 @@ class ProjectDraftPermissionsTests(APITestCase):
 
         url = reverse(
             "project-open",
-            kwargs={"pk": self.other_draft.pk},
+            kwargs={"project_id": self.other_draft.pk},
         )
 
         response = self.client.post(url)
@@ -197,7 +199,7 @@ class ProjectDraftPermissionsTests(APITestCase):
 
         url = reverse(
             "project-close",
-            kwargs={"pk": self.other_draft.pk},
+            kwargs={"project_id": self.other_draft.pk},
         )
 
         response = self.client.post(url)
@@ -212,7 +214,7 @@ class ProjectDraftPermissionsTests(APITestCase):
 
         url = reverse(
             "project-apply",
-            kwargs={"pk": self.other_draft.pk},
+            kwargs={"project_id": self.other_draft.pk},
         )
 
         response = self.client.post(
@@ -234,7 +236,7 @@ class ProjectDraftPermissionsTests(APITestCase):
 
         url = reverse(
             "project-members",
-            kwargs={"pk": self.other_draft.pk},
+            kwargs={"project_id": self.other_draft.pk},
         )
 
         response = self.client.get(url)

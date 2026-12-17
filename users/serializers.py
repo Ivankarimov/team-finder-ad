@@ -1,7 +1,11 @@
+from django.contrib.auth import get_user_model
 from rest_framework import serializers
 
-from .models import Skill, User
+from . import constants
+from .models import Skill
 from .validators import validate_profile_phone
+
+User = get_user_model()
 
 
 class PublicUserSerializer(serializers.ModelSerializer):
@@ -22,7 +26,7 @@ class PublicUserSerializer(serializers.ModelSerializer):
             "skills",
             "date_joined",
         )
-        read_only_fields = fields
+        read_only_fields = ("first_name", "last_name", "about", "github_url", "avatar")
 
 
 class UserProfileSerializer(serializers.ModelSerializer):
@@ -45,18 +49,13 @@ class UserProfileSerializer(serializers.ModelSerializer):
             "skills",
             "date_joined",
         )
-        read_only_fields = (
-            "id",
-            "email",
-            "skills",
-            "date_joined",
-        )
+        read_only_fields = ("email",)
 
     def validate_phone(self, value):
         return validate_profile_phone(value, self.instance)
 
     def validate_avatar(self, avatar):
-        if avatar and avatar.size > 5 * 1024 * 1024:
+        if avatar and avatar.size > constants.AVATAR_MAX_BYTES:
             raise serializers.ValidationError("Размер изображения не должен превышать 5 МБ.")
 
         return avatar
@@ -66,7 +65,7 @@ class SkillSerializer(serializers.ModelSerializer):
     class Meta:
         model = Skill
         fields = ("id", "name")
-        read_only_fields = fields
+        read_only_fields = ("name",)
 
 
 class UserSkillsSerializer(serializers.ModelSerializer):

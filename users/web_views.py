@@ -1,8 +1,8 @@
-from django.contrib.auth import login, logout, update_session_auth_hash
+from django.contrib.auth import get_user_model, login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm
 from django.db import IntegrityError, transaction
-from django.db.models import Count, Q
+from django.db.models import Count
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import (
@@ -11,20 +11,22 @@ from django.views.decorators.http import (
     require_POST,
 )
 
-from projects.models import Project, ProjectMembership
+from core.forms import submitted_data
 
+from .constants import SKILL_NAME_MAX_LENGTH
 from .forms import LoginForm, ProfileEditForm, RegisterForm
-from .models import User
+
+User = get_user_model()
 
 
 @require_http_methods(["GET", "POST"])
 def register_view(request):
     if request.user.is_authenticated:
-        return redirect("/projects/list")
+        return redirect("projects:list")
 
-    form = RegisterForm(request.POST if request.method == "POST" else None)
+    form = RegisterForm(submitted_data(request))
 
-    if request.method == "POST" and form.is_valid():
+    if form.is_valid():
         try:
             with transaction.atomic():
                 form.save()
@@ -46,10 +48,10 @@ def register_view(request):
 @require_http_methods(["GET", "POST"])
 def login_view(request):
     if request.user.is_authenticated:
-        return redirect("/projects/list")
+        return redirect("projects:list")
 
     form = LoginForm(
-        request.POST if request.method == "POST" else None,
+        submitted_data(request),
         request=request,
     )
 
@@ -58,7 +60,7 @@ def login_view(request):
         request.GET.get("next", ""),
     )
 
-    if request.method == "POST" and form.is_valid():
+    if form.is_valid():
         login(request, form.get_user())
 
         if next_url and url_has_allowed_host_and_scheme(
@@ -68,7 +70,7 @@ def login_view(request):
         ):
             return redirect(next_url)
 
-        return redirect("/projects/list")
+        return redirect("projects:list")
 
     return render(
         request,
@@ -92,16 +94,16 @@ def logout_view(request):
 def change_password_view(request):
     form = PasswordChangeForm(
         user=request.user,
-        data=request.POST if request.method == "POST" else None,
+        data=submitted_data(request),
     )
 
-    if request.method == "POST" and form.is_valid():
+    if form.is_valid():
         user = form.save()
         update_session_auth_hash(request, user)
 
         return redirect(
             "users:profile",
-            pk=user.pk,
+            user_id=user.pk,
         )
 
     return render(
@@ -112,12 +114,12 @@ def change_password_view(request):
 
 
 @require_GET
-def profile_view(request, pk):
+def profile_view(request, user_id):
     profile_user = get_object_or_404(
         User.objects.filter(
             is_active=True,
         ).prefetch_related("skills"),
-        pk=pk,
+        pk=user_id,
     )
 
     is_owner = request.user.is_authenticated and request.user.pk == profile_user.pk
@@ -126,23 +128,17 @@ def profile_view(request, pk):
 
     if not is_owner:
         projects = projects.exclude(
-            status=Project.Status.DRAFT,
+            is_draft=True,
         )
 
-    projects = projects.annotate(
-        participants_count=Count(
-            "memberships",
-            filter=Q(
-                memberships__status=ProjectMembership.Status.ACCEPTED,
-            ),
-        )
-    ).order_by("-created_at")
+    projects = projects.annotate(participants_count=Count("participants")).order_by("-created_at")
 
     return render(
         request,
         "users/user-details.html",
         {
             "profile_user": profile_user,
+            "skill_name_max_length": SKILL_NAME_MAX_LENGTH,
             "projects": projects,
             "is_owner": is_owner,
         },
@@ -153,12 +149,12 @@ def profile_view(request, pk):
 @require_http_methods(["GET", "POST"])
 def edit_profile_view(request):
     form = ProfileEditForm(
-        data=request.POST if request.method == "POST" else None,
-        files=request.FILES if request.method == "POST" else None,
+        data=submitted_data(request),
+        files=request.FILES or None,
         instance=request.user,
     )
 
-    if request.method == "POST" and form.is_valid():
+    if form.is_valid():
         try:
             with transaction.atomic():
                 form.save()
@@ -171,7 +167,7 @@ def edit_profile_view(request):
             else:
                 raise
         else:
-            return redirect("users:profile", pk=request.user.pk)
+            return redirect("users:profile", user_id=request.user.pk)
 
     return render(
         request,

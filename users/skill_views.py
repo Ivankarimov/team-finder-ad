@@ -1,11 +1,16 @@
 import json
+from http import HTTPStatus
 
+from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.db.models.functions import Lower
 from django.http import JsonResponse
 from django.views.decorators.http import require_GET, require_POST
 
-from .models import Skill, User
+from . import constants
+from .models import Skill
+
+User = get_user_model()
 
 
 @require_GET
@@ -23,7 +28,7 @@ def skill_autocomplete_view(request):
         .values(
             "id",
             "name",
-        )[:10]
+        )[: constants.AUTOCOMPLETE_LIMIT]
     )
 
     return JsonResponse(
@@ -34,17 +39,17 @@ def skill_autocomplete_view(request):
 
 @require_POST
 @transaction.atomic
-def add_skill_view(request, pk):
+def add_skill_view(request, user_id):
     if not request.user.is_authenticated:
         return JsonResponse(
             {"error": "Необходима авторизация."},
-            status=401,
+            status=HTTPStatus.UNAUTHORIZED,
         )
 
-    if request.user.pk != pk:
+    if request.user.pk != user_id:
         return JsonResponse(
             {"error": "Недостаточно прав."},
-            status=403,
+            status=HTTPStatus.FORBIDDEN,
         )
 
     try:
@@ -52,13 +57,13 @@ def add_skill_view(request, pk):
     except (json.JSONDecodeError, UnicodeDecodeError):
         return JsonResponse(
             {"error": "Некорректный JSON."},
-            status=400,
+            status=HTTPStatus.BAD_REQUEST,
         )
 
     if not isinstance(data, dict):
         return JsonResponse(
             {"error": "Ожидается JSON-объект."},
-            status=400,
+            status=HTTPStatus.BAD_REQUEST,
         )
 
     has_skill_id = "skill_id" in data
@@ -67,10 +72,10 @@ def add_skill_view(request, pk):
     if has_skill_id == has_name:
         return JsonResponse(
             {"error": ("Передайте либо skill_id, либо name.")},
-            status=400,
+            status=HTTPStatus.BAD_REQUEST,
         )
 
-    user = User.objects.select_for_update().get(pk=pk)
+    user = User.objects.select_for_update().get(pk=user_id)
     created = False
 
     if has_skill_id:
@@ -85,7 +90,7 @@ def add_skill_view(request, pk):
         if type(skill_id) is not int or skill_id <= 0 or skill_id > 2**63 - 1:
             return JsonResponse(
                 {"error": "Некорректный ID навыка."},
-                status=400,
+                status=HTTPStatus.BAD_REQUEST,
             )
 
         skill = Skill.objects.filter(
@@ -95,7 +100,7 @@ def add_skill_view(request, pk):
         if skill is None:
             return JsonResponse(
                 {"error": "Навык не найден."},
-                status=404,
+                status=HTTPStatus.NOT_FOUND,
             )
 
     else:
@@ -104,15 +109,20 @@ def add_skill_view(request, pk):
         if not isinstance(name, str):
             return JsonResponse(
                 {"error": "Название должно быть строкой."},
-                status=400,
+                status=HTTPStatus.BAD_REQUEST,
             )
 
         name = name.strip()
 
-        if not name or len(name) > Skill.NAME_MAX_LENGTH or "\x00" in name:
+        if not name or len(name) > constants.SKILL_NAME_MAX_LENGTH or "\x00" in name:
             return JsonResponse(
-                {"error": (f"Название должно содержать от 1 до {Skill.NAME_MAX_LENGTH} символов.")},
-                status=400,
+                {
+                    "error": (
+                        "Название должно содержать от 1 до "
+                        f"{constants.SKILL_NAME_MAX_LENGTH} символов."
+                    )
+                },
+                status=HTTPStatus.BAD_REQUEST,
             )
 
         skill, created = Skill.get_or_create_by_name(name)
@@ -137,20 +147,20 @@ def add_skill_view(request, pk):
 
 @require_POST
 @transaction.atomic
-def remove_skill_view(request, pk, skill_id):
+def remove_skill_view(request, user_id, skill_id):
     if not request.user.is_authenticated:
         return JsonResponse(
             {"error": "Необходима авторизация."},
-            status=401,
+            status=HTTPStatus.UNAUTHORIZED,
         )
 
-    if request.user.pk != pk:
+    if request.user.pk != user_id:
         return JsonResponse(
             {"error": "Недостаточно прав."},
-            status=403,
+            status=HTTPStatus.FORBIDDEN,
         )
 
-    user = User.objects.select_for_update().get(pk=pk)
+    user = User.objects.select_for_update().get(pk=user_id)
 
     skill = user.skills.filter(
         pk=skill_id,
@@ -159,7 +169,7 @@ def remove_skill_view(request, pk, skill_id):
     if skill is None:
         return JsonResponse(
             {"error": "Навык отсутствует в профиле."},
-            status=404,
+            status=HTTPStatus.NOT_FOUND,
         )
 
     user.skills.remove(skill)

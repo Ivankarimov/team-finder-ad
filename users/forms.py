@@ -1,21 +1,23 @@
 from typing import ClassVar
 
 from django import forms
-from django.contrib.auth import authenticate
+from django.contrib.auth import authenticate, get_user_model
 from django.contrib.auth.forms import UserChangeForm, UserCreationForm
 from django.contrib.auth.password_validation import validate_password
 
-from .models import User
+from . import constants
 from .validators import validate_profile_phone
 
+User = get_user_model()
 
-class CustomUserCreationForm(UserCreationForm):
+
+class AccountCreationForm(UserCreationForm):
     class Meta:
         model = User
         fields = ("email",)
 
 
-class CustomUserChangeForm(UserChangeForm):
+class AccountChangeForm(UserChangeForm):
     class Meta:
         model = User
         fields = "__all__"
@@ -24,15 +26,15 @@ class CustomUserChangeForm(UserChangeForm):
 class RegisterForm(forms.Form):
     name = forms.CharField(
         label="Имя",
-        max_length=124,
+        max_length=constants.PERSON_NAME_MAX_LENGTH,
     )
     surname = forms.CharField(
         label="Фамилия",
-        max_length=124,
+        max_length=constants.PERSON_NAME_MAX_LENGTH,
     )
     email = forms.EmailField(
         label="Email",
-        max_length=254,
+        max_length=constants.EMAIL_MAX_LENGTH,
     )
     password = forms.CharField(
         label="Пароль",
@@ -78,7 +80,7 @@ class RegisterForm(forms.Form):
 class LoginForm(forms.Form):
     email = forms.EmailField(
         label="Email",
-        max_length=254,
+        max_length=constants.EMAIL_MAX_LENGTH,
     )
     password = forms.CharField(
         label="Пароль",
@@ -114,7 +116,11 @@ class LoginForm(forms.Form):
 
 
 class ProfileEditForm(forms.ModelForm):
-    email = forms.EmailField(label="Email", required=False)
+    email = forms.EmailField(
+        max_length=constants.EMAIL_MAX_LENGTH,
+        label=User._meta.get_field("email").verbose_name,
+        required=False,
+    )
     current_password = forms.CharField(
         label="Текущий пароль для смены email",
         required=False,
@@ -133,15 +139,6 @@ class ProfileEditForm(forms.ModelForm):
             "github_url",
             "avatar",
         )
-
-        labels: ClassVar[dict[str, str]] = {
-            "first_name": "Имя",
-            "last_name": "Фамилия",
-            "about": "О себе",
-            "phone": "Телефон",
-            "github_url": "GitHub",
-            "avatar": "Аватар",
-        }
 
         widgets: ClassVar[dict[str, forms.Widget]] = {
             "first_name": forms.TextInput(attrs={"placeholder": "Введите имя"}),
@@ -199,7 +196,7 @@ class ProfileEditForm(forms.ModelForm):
     def clean_avatar(self):
         avatar = self.cleaned_data.get("avatar")
 
-        if avatar and avatar.size > 5 * 1024 * 1024:
+        if avatar and avatar.size > constants.AVATAR_MAX_BYTES:
             raise forms.ValidationError("Размер изображения не должен превышать 5 МБ.")
 
         return avatar

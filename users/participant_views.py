@@ -1,11 +1,15 @@
 from urllib.parse import urlencode
 
-from django.core.paginator import Paginator
+from django.contrib.auth import get_user_model
 from django.db.models.functions import Lower
 from django.shortcuts import render
 from django.views.decorators.http import require_GET
 
-from .models import Skill, User
+from core.pagination import paginate
+
+from .models import Skill
+
+User = get_user_model()
 
 
 @require_GET
@@ -36,11 +40,7 @@ def participants_view(request):
         flat=True,
     )
 
-    paginator = Paginator(participants, 12)
-
-    page_obj = paginator.get_page(
-        request.GET.get("page"),
-    )
+    page_obj = paginate(request, participants)
 
     query_prefix = ""
 

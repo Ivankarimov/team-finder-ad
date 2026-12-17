@@ -2,9 +2,9 @@ from django.db import IntegrityError, connection, transaction
 from django.db.migrations.executor import MigrationExecutor
 from django.test import TestCase, TransactionTestCase
 
-from .forms import ProfileEditForm, RegisterForm
-from .models import User
-from .serializers import UserProfileSerializer
+from users.forms import ProfileEditForm, RegisterForm
+from users.models import User
+from users.serializers import UserProfileSerializer
 
 
 class ProfileValidationTests(TestCase):

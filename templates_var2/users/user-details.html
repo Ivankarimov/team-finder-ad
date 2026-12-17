@@ -86,7 +86,7 @@
                 Редактировать
             </a>
 
-            <a href="/projects/create-project"
+            <a href="{% url 'projects:create' %}"
                class="black-button">
                 {% include 'includes/svg/plus.html' %}
                 Добавить проект
@@ -156,7 +156,7 @@
                    id="skill-input"
                    placeholder="Введите навык..."
                    autocomplete="off"
-                   maxlength="124">
+                   maxlength="{{ skill_name_max_length }}">
 
             <ul id="skill-suggestions"
                 class="skill-suggestions hidden">
@@ -185,16 +185,16 @@
             <div class="collapsed-project-card-header">
 
                 <h4>
-                    <a href="/projects/{{ project.id }}">
-                        {{ project.title }}
+                    <a href="{{ project.get_absolute_url }}">
+                        {{ project.name }}
                     </a>
                 </h4>
 
                 <span class="project-status-black">
 
-                    {% if project.status == "OPEN" %}
+                    {% if not project.is_draft and project.status == "open" %}
                         Открыт
-                    {% elif project.status == "CLOSED" %}
+                    {% elif not project.is_draft and project.status == "closed" %}
                         Закрыт
                     {% else %}
                         Черновик

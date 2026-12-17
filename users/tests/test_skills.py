@@ -4,7 +4,7 @@ from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
 from django.urls import reverse
 
-from .models import Skill
+from users.models import Skill
 
 User = get_user_model()
 
@@ -35,13 +35,13 @@ class UserSkillsTests(TestCase):
 
         self.add_url = reverse(
             "users:skill-add",
-            kwargs={"pk": self.user.pk},
+            kwargs={"user_id": self.user.pk},
         )
 
         self.remove_url = reverse(
             "users:skill-remove",
             kwargs={
-                "pk": self.user.pk,
+                "user_id": self.user.pk,
                 "skill_id": self.python.pk,
             },
         )
@@ -389,7 +389,7 @@ class UserSkillsTests(TestCase):
         url = reverse(
             "users:skill-remove",
             kwargs={
-                "pk": self.user.pk,
+                "user_id": self.user.pk,
                 "skill_id": 999999,
             },
         )
@@ -442,7 +442,7 @@ class UserSkillsTests(TestCase):
         response = self.client.get(
             reverse(
                 "users:profile",
-                kwargs={"pk": self.user.pk},
+                kwargs={"user_id": self.user.pk},
             )
         )
 
@@ -455,7 +455,7 @@ class UserSkillsTests(TestCase):
         response = self.client.get(
             reverse(
                 "users:profile",
-                kwargs={"pk": self.user.pk},
+                kwargs={"user_id": self.user.pk},
             )
         )
 
@@ -476,7 +476,7 @@ class UserSkillsTests(TestCase):
         response = self.client.get(
             reverse(
                 "users:profile",
-                kwargs={"pk": self.user.pk},
+                kwargs={"user_id": self.user.pk},
             )
         )
 

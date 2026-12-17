@@ -39,22 +39,22 @@ def execute_service(service, **kwargs):
 
 
 def get_visible_projects(user):
-    return Project.objects.filter(Q(owner=user) | ~Q(status=Project.Status.DRAFT))
+    return Project.objects.filter(Q(owner=user) | ~Q(is_draft=True))
 
 
-def get_visible_project(user, pk):
+def get_visible_project(user, project_id):
     return get_object_or_404(
         get_visible_projects(user),
-        pk=pk,
+        pk=project_id,
     )
 
 
-def get_visible_membership(user, pk):
+def get_visible_membership(user, membership_id):
     return get_object_or_404(
         ProjectMembership.objects.select_related("project").filter(
             project__in=get_visible_projects(user),
         ),
-        pk=pk,
+        pk=membership_id,
     )
 
 
@@ -72,7 +72,7 @@ class ProjectListCreateView(APIView):
         search = request.query_params.get("search")
 
         if search:
-            projects = projects.filter(title__icontains=search.strip())
+            projects = projects.filter(name__icontains=search.strip())
 
         project_status = request.query_params.get("status")
 
@@ -136,30 +136,30 @@ class ProjectDetailView(APIView):
     def get_queryset(self, user):
         return get_visible_projects(user).prefetch_related("required_skills")
 
-    def get_object(self, request, pk):
+    def get_object(self, request, project_id):
         return get_object_or_404(
             self.get_queryset(request.user),
-            pk=pk,
+            pk=project_id,
         )
 
-    def get(self, request, pk):
+    def get(self, request, project_id):
         project = self.get_object(
             request,
-            pk,
+            project_id,
         )
 
         return Response(ProjectSerializer(project).data)
 
-    def put(self, request, pk):
-        return self.update(request, pk)
+    def put(self, request, project_id):
+        return self.update(request, project_id)
 
-    def patch(self, request, pk):
-        return self.update(request, pk)
+    def patch(self, request, project_id):
+        return self.update(request, project_id)
 
-    def update(self, request, pk):
+    def update(self, request, project_id):
         project = self.get_object(
             request,
-            pk,
+            project_id,
         )
 
         serializer = ProjectSerializer(
@@ -185,10 +185,10 @@ class ProjectDetailView(APIView):
 class ProjectOpenView(APIView):
     permission_classes = (IsAuthenticated,)
 
-    def post(self, request, pk):
+    def post(self, request, project_id):
         project = get_visible_project(
             request.user,
-            pk,
+            project_id,
         )
 
         project = execute_service(
@@ -203,10 +203,10 @@ class ProjectOpenView(APIView):
 class ProjectCloseView(APIView):
     permission_classes = (IsAuthenticated,)
 
-    def post(self, request, pk):
+    def post(self, request, project_id):
         project = get_visible_project(
             request.user,
-            pk,
+            project_id,
         )
 
         project = execute_service(
@@ -221,10 +221,10 @@ class ProjectCloseView(APIView):
 class ProjectApplyView(APIView):
     permission_classes = (IsAuthenticated,)
 
-    def post(self, request, pk):
+    def post(self, request, project_id):
         project = get_visible_project(
             request.user,
-            pk,
+            project_id,
         )
 
         serializer = ApplyToProjectSerializer(data=request.data)
@@ -247,10 +247,10 @@ class ProjectApplyView(APIView):
 class ProjectJoinView(APIView):
     permission_classes = (IsAuthenticated,)
 
-    def post(self, request, pk):
+    def post(self, request, project_id):
         project = get_visible_project(
             request.user,
-            pk,
+            project_id,
         )
 
         serializer = ApplyToProjectSerializer(
@@ -277,10 +277,10 @@ class ProjectJoinView(APIView):
 class ProjectLeaveView(APIView):
     permission_classes = (IsAuthenticated,)
 
-    def post(self, request, pk):
+    def post(self, request, project_id):
         project = get_visible_project(
             request.user,
-            pk,
+            project_id,
         )
 
         execute_service(
@@ -297,10 +297,10 @@ class ProjectLeaveView(APIView):
 class ProjectMembersView(APIView):
     permission_classes = (IsAuthenticated,)
 
-    def get(self, request, pk):
+    def get(self, request, project_id):
         project = get_visible_project(
             request.user,
-            pk,
+            project_id,
         )
 
         memberships = get_project_members(project)
@@ -316,10 +316,10 @@ class ProjectMembersView(APIView):
 class MembershipAcceptView(APIView):
     permission_classes = (IsAuthenticated,)
 
-    def post(self, request, pk):
+    def post(self, request, membership_id):
         membership = get_visible_membership(
             request.user,
-            pk,
+            membership_id,
         )
 
         membership = execute_service(
@@ -334,10 +334,10 @@ class MembershipAcceptView(APIView):
 class MembershipRejectView(APIView):
     permission_classes = (IsAuthenticated,)
 
-    def post(self, request, pk):
+    def post(self, request, membership_id):
         membership = get_visible_membership(
             request.user,
-            pk,
+            membership_id,
         )
 
         membership = execute_service(

@@ -3,7 +3,7 @@ from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from .models import Project, ProjectMembership
+from projects.models import Project, ProjectMembership
 
 User = get_user_model()
 
@@ -27,23 +27,24 @@ class ProjectMembershipAPITests(APITestCase):
 
         cls.project = Project.objects.create(
             owner=cls.owner,
-            title="Open project",
+            name="Open project",
             description="Project description",
             status=Project.Status.OPEN,
         )
 
         cls.closed_project = Project.objects.create(
             owner=cls.owner,
-            title="Closed project",
+            name="Closed project",
             description="Project description",
             status=Project.Status.CLOSED,
         )
 
         cls.draft_project = Project.objects.create(
             owner=cls.owner,
-            title="Draft project",
+            name="Draft project",
             description="Project description",
-            status=Project.Status.DRAFT,
+            is_draft=True,
+            status=Project.Status.CLOSED,
         )
 
     def setUp(self):
@@ -68,7 +69,7 @@ class ProjectMembershipAPITests(APITestCase):
     def project_url(self, name, project):
         return reverse(
             name,
-            kwargs={"pk": project.pk},
+            kwargs={"project_id": project.pk},
         )
 
     def create_membership(
@@ -505,7 +506,7 @@ class ProjectMembershipAPITests(APITestCase):
 
         url = reverse(
             "membership-accept",
-            kwargs={"pk": membership.pk},
+            kwargs={"membership_id": membership.pk},
         )
 
         response = self.client.post(url)
@@ -523,7 +524,7 @@ class ProjectMembershipAPITests(APITestCase):
 
         url = reverse(
             "membership-reject",
-            kwargs={"pk": membership.pk},
+            kwargs={"membership_id": membership.pk},
         )
 
         response = self.client.post(url)

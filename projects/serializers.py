@@ -16,21 +16,17 @@ class ProjectSerializer(serializers.ModelSerializer):
         model = Project
         fields = (
             "id",
-            "title",
+            "name",
             "description",
+            "github_url",
+            "is_draft",
             "owner",
             "required_skills",
             "status",
             "created_at",
             "updated_at",
         )
-        read_only_fields = (
-            "id",
-            "owner",
-            "status",
-            "created_at",
-            "updated_at",
-        )
+        read_only_fields = ("owner", "status", "is_draft")
 
 
 class ProjectMembershipSerializer(serializers.ModelSerializer):
@@ -45,7 +41,7 @@ class ProjectMembershipSerializer(serializers.ModelSerializer):
             "created_at",
             "joined_at",
         )
-        read_only_fields = fields
+        read_only_fields = ("project", "user", "role", "status", "joined_at")
 
 
 class ApplyToProjectSerializer(serializers.Serializer):

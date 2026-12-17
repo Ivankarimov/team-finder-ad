@@ -1,5 +1,6 @@
 import re
 
+from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 
 
@@ -12,7 +13,7 @@ def normalize_phone(value):
 
 
 def validate_profile_phone(value, user):
-    from .models import User
+    User = get_user_model()
 
     phone = normalize_phone(value)
     if phone and User.objects.exclude(pk=user.pk).filter(phone=phone).exists():

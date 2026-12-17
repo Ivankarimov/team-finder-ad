@@ -1,13 +1,16 @@
 from typing import ClassVar
 
-from django.contrib.auth.base_user import BaseUserManager
 from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin
 from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
 from django.db import models
 from django.db.models.functions import Lower
 
+from core.constants import GITHUB_URL_MAX_LENGTH
+
+from . import constants
 from .avatars import generate_avatar
+from .managers import UserManager
 from .validators import normalize_phone
 
 github_validator = RegexValidator(
@@ -16,39 +19,10 @@ github_validator = RegexValidator(
 )
 
 
-class UserManager(BaseUserManager):
-    """Менеджер для создания пользователей."""
-
-    def create_user(self, email, password=None, **extra_fields):
-        if not email:
-            raise ValueError("Email is required")
-
-        email = self.normalize_email(email)
-        user = self.model(email=email, **extra_fields)
-        user.set_password(password)
-        user.save(using=self._db)
-
-        return user
-
-    def create_superuser(self, email, password, **extra_fields):
-        extra_fields.setdefault("is_staff", True)
-        extra_fields.setdefault("is_superuser", True)
-        extra_fields.setdefault("is_active", True)
-
-        if not extra_fields["is_staff"]:
-            raise ValueError("Superuser must have is_staff=True")
-
-        if not extra_fields["is_superuser"]:
-            raise ValueError("Superuser must have is_superuser=True")
-
-        return self.create_user(email, password, **extra_fields)
-
-
 class Skill(models.Model):
     """Навык пользователя."""
 
-    NAME_MAX_LENGTH = 124
-    name = models.CharField(max_length=NAME_MAX_LENGTH)
+    name = models.CharField("Название навыка", max_length=constants.SKILL_NAME_MAX_LENGTH)
 
     @classmethod
     def get_or_create_by_name(cls, name):
@@ -79,40 +53,47 @@ class Skill(models.Model):
 class User(AbstractBaseUser, PermissionsMixin):
     """Пользователь платформы Team Finder."""
 
-    email = models.EmailField(unique=True)
-    first_name = models.CharField(max_length=124)
-    last_name = models.CharField(max_length=124)
+    email = models.EmailField(
+        "Электронная почта", max_length=constants.EMAIL_MAX_LENGTH, unique=True
+    )
+    first_name = models.CharField("Имя", max_length=constants.PERSON_NAME_MAX_LENGTH)
+    last_name = models.CharField("Фамилия", max_length=constants.PERSON_NAME_MAX_LENGTH)
 
     about = models.TextField(
-        max_length=256,
+        "О себе",
+        max_length=constants.ABOUT_MAX_LENGTH,
         blank=True,
     )
 
     phone = models.CharField(
-        max_length=12,
+        "Телефон",
+        max_length=constants.PHONE_MAX_LENGTH,
         blank=True,
     )
 
     github_url = models.URLField(
-        max_length=255,
+        "GitHub",
+        max_length=GITHUB_URL_MAX_LENGTH,
         blank=True,
         validators=[github_validator],
     )
 
     avatar = models.ImageField(
+        "Аватар",
         upload_to="avatars/",
         blank=True,
     )
 
     skills = models.ManyToManyField(
         Skill,
+        verbose_name="Навыки",
         blank=True,
         related_name="users",
     )
 
-    date_joined = models.DateTimeField(auto_now_add=True)
-    is_active = models.BooleanField(default=True)
-    is_staff = models.BooleanField(default=False)
+    date_joined = models.DateTimeField("Дата регистрации", auto_now_add=True)
+    is_active = models.BooleanField("Активен", default=True)
+    is_staff = models.BooleanField("Доступ в админку", default=False)
 
     objects = UserManager()
 

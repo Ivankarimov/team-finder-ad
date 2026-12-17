@@ -4,10 +4,8 @@ from django.db import IntegrityError, transaction
 from django.test import TestCase
 from rest_framework.test import APITestCase
 
-from users.models import Skill
-
-from .models import Project, ProjectMembership
-from .services import (
+from projects.models import Project, ProjectMembership
+from projects.services import (
     accept_application,
     apply_to_project,
     close_project,
@@ -17,6 +15,7 @@ from .services import (
     reject_application,
     update_project,
 )
+from users.models import Skill
 
 User = get_user_model()
 
@@ -34,13 +33,14 @@ class ProjectServicesTest(TestCase):
 
         self.project = create_project(
             owner=self.owner,
-            title="Test project",
+            name="Test project",
             description="Test description",
         )
 
     def test_create_project(self):
         self.assertEqual(self.project.owner, self.owner)
-        self.assertEqual(self.project.status, Project.Status.DRAFT)
+        self.assertTrue(self.project.is_draft)
+        self.assertEqual(self.project.status, Project.Status.CLOSED)
 
     def test_owner_is_not_automatically_member(self):
         self.assertFalse(
@@ -54,18 +54,18 @@ class ProjectServicesTest(TestCase):
         update_project(
             project=self.project,
             actor=self.owner,
-            title="Updated title",
+            name="Updated name",
         )
 
         self.project.refresh_from_db()
-        self.assertEqual(self.project.title, "Updated title")
+        self.assertEqual(self.project.name, "Updated name")
 
     def test_only_owner_can_update_project(self):
         with self.assertRaises(PermissionDenied):
             update_project(
                 project=self.project,
                 actor=self.user,
-                title="Unauthorized update",
+                name="Unauthorized update",
             )
 
     def test_open_and_close_project(self):
@@ -93,7 +93,7 @@ class MembershipServicesTest(TestCase):
 
         self.project = create_project(
             owner=self.owner,
-            title="Test project",
+            name="Test project",
             description="Test description",
         )
 
@@ -255,7 +255,7 @@ class ProjectSearchAPITest(APITestCase):
         self.sql = Skill.objects.create(name="SQL")
 
         self.backend_open = Project.objects.create(
-            title="Backend API",
+            name="Backend API",
             description="Backend project",
             owner=self.user,
             status=Project.Status.OPEN,
@@ -266,7 +266,7 @@ class ProjectSearchAPITest(APITestCase):
         )
 
         self.backend_closed = Project.objects.create(
-            title="Backend service",
+            name="Backend service",
             description="Closed backend project",
             owner=self.user,
             status=Project.Status.CLOSED,
@@ -274,7 +274,7 @@ class ProjectSearchAPITest(APITestCase):
         self.backend_closed.required_skills.add(self.python)
 
         self.frontend_open = Project.objects.create(
-            title="Frontend application",
+            name="Frontend application",
             description="Frontend project",
             owner=self.user,
             status=Project.Status.OPEN,
@@ -282,7 +282,7 @@ class ProjectSearchAPITest(APITestCase):
         self.frontend_open.required_skills.add(self.django)
 
         self.data_open = Project.objects.create(
-            title="Data platform",
+            name="Data platform",
             description="Data project",
             owner=self.user,
             status=Project.Status.OPEN,
@@ -297,7 +297,7 @@ class ProjectSearchAPITest(APITestCase):
 
         return [project["id"] for project in data]
 
-    def test_search_by_title(self):
+    def test_search_by_name(self):
         response = self.client.get(
             "/api/projects/",
             {"search": "Backend"},
@@ -430,7 +430,7 @@ class ProjectSearchAPITest(APITestCase):
     def test_default_page_size_is_ten(self):
         for i in range(10):
             Project.objects.create(
-                title=f"Extra project {i}",
+                name=f"Extra project {i}",
                 description="Pagination test",
                 owner=self.user,
             )
@@ -444,7 +444,7 @@ class ProjectSearchAPITest(APITestCase):
     def test_can_go_to_second_page(self):
         for i in range(10):
             Project.objects.create(
-                title=f"Extra project {i}",
+                name=f"Extra project {i}",
                 description="Pagination test",
                 owner=self.user,
             )
@@ -478,7 +478,7 @@ class ProjectSearchAPITest(APITestCase):
         Project.objects.bulk_create(
             [
                 Project(
-                    title=f"Pagination project {i}",
+                    name=f"Pagination project {i}",
                     description="Pagination test",
                     owner=self.user,
                 )
@@ -498,7 +498,7 @@ class ProjectSearchAPITest(APITestCase):
     def test_filters_are_preserved_across_pages(self):
         for i in range(10):
             Project.objects.create(
-                title=f"Backend extra {i}",
+                name=f"Backend extra {i}",
                 description="Pagination test",
                 owner=self.user,
                 status=Project.Status.OPEN,
@@ -519,5 +519,5 @@ class ProjectSearchAPITest(APITestCase):
         self.assertEqual(len(response.data["results"]), 2)
 
         for project in response.data["results"]:
-            self.assertIn("Backend", project["title"])
+            self.assertIn("Backend", project["name"])
             self.assertEqual(project["status"], Project.Status.OPEN)

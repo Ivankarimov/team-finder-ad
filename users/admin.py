@@ -1,14 +1,17 @@
 from django.contrib import admin
+from django.contrib.auth import get_user_model
 from django.contrib.auth.admin import UserAdmin
 
-from .forms import CustomUserChangeForm, CustomUserCreationForm
-from .models import Skill, User
+from .forms import AccountChangeForm, AccountCreationForm
+from .models import Skill
+
+User = get_user_model()
 
 
 @admin.register(User)
-class CustomUserAdmin(UserAdmin):
-    add_form = CustomUserCreationForm
-    form = CustomUserChangeForm
+class AccountAdmin(UserAdmin):
+    add_form = AccountCreationForm
+    form = AccountChangeForm
     model = User
 
     readonly_fields = ("date_joined",)
@@ -44,7 +47,7 @@ class CustomUserAdmin(UserAdmin):
     fieldsets = (
         (None, {"fields": ("email", "password")}),
         (
-            "Personal information",
+            "Личные данные",
             {
                 "fields": (
                     "first_name",
@@ -58,7 +61,7 @@ class CustomUserAdmin(UserAdmin):
             },
         ),
         (
-            "Permissions",
+            "Права доступа",
             {
                 "fields": (
                     "is_active",
@@ -69,7 +72,7 @@ class CustomUserAdmin(UserAdmin):
                 )
             },
         ),
-        ("Important dates", {"fields": ("date_joined",)}),
+        ("Важные даты", {"fields": ("date_joined",)}),
     )
 
     add_fieldsets = (

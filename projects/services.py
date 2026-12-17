@@ -24,11 +24,14 @@ def _check_owner(project, actor):
 
 
 @transaction.atomic
-def create_project(*, owner, title, description, required_skills=None):
-    """Создаёт новый проект со статусом DRAFT."""
+def create_project(*, owner, name, description="", github_url="", required_skills=None):
+    """Создаёт новый проект как приватный черновик."""
     project = Project.objects.create(
         owner=owner,
-        title=title,
+        name=name,
+        github_url=github_url,
+        is_draft=True,
+        status=Project.Status.CLOSED,
         description=description,
     )
 
@@ -43,7 +46,8 @@ def update_project(
     *,
     project,
     actor,
-    title=_UNSET,
+    name=_UNSET,
+    github_url=_UNSET,
     description=_UNSET,
     required_skills=_UNSET,
 ):
@@ -53,9 +57,13 @@ def update_project(
 
     update_fields = []
 
-    if title is not _UNSET:
-        project.title = title
-        update_fields.append("title")
+    if name is not _UNSET:
+        project.name = name
+        update_fields.append("name")
+
+    if github_url is not _UNSET:
+        project.github_url = github_url
+        update_fields.append("github_url")
 
     if description is not _UNSET:
         project.description = description
@@ -76,14 +84,12 @@ def open_project(*, project, actor):
     project = _get_locked_project(project)
     _check_owner(project, actor)
 
-    if project.status not in (
-        Project.Status.DRAFT,
-        Project.Status.CLOSED,
-    ):
+    if not project.is_draft and project.status == Project.Status.OPEN:
         raise ValidationError("Проект уже открыт.")
 
+    project.is_draft = False
     project.status = Project.Status.OPEN
-    project.save(update_fields=["status", "updated_at"])
+    project.save(update_fields=["status", "is_draft", "updated_at"])
 
     return project
 
@@ -94,11 +100,11 @@ def close_project(*, project, actor):
     project = _get_locked_project(project)
     _check_owner(project, actor)
 
-    if project.status != Project.Status.OPEN:
+    if project.is_draft or project.status != Project.Status.OPEN:
         raise ValidationError("Можно закрыть только открытый проект.")
 
     project.status = Project.Status.CLOSED
-    project.save(update_fields=["status", "updated_at"])
+    project.save(update_fields=["status", "is_draft", "updated_at"])
 
     return project
 
@@ -114,7 +120,7 @@ def apply_to_project(*, project, user, role):
 
     project = _get_locked_project(project)
 
-    if project.status != Project.Status.OPEN:
+    if project.is_draft or project.status != Project.Status.OPEN:
         raise ValidationError("В проект закрыт набор участников.")
 
     if project.owner_id == user.pk:

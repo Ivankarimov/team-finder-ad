@@ -12,8 +12,10 @@ class ProjectMembershipInline(admin.TabularInline):
 @admin.register(Project)
 class ProjectAdmin(admin.ModelAdmin):
     list_display = (
-        "title",
+        "name",
         "owner",
+        "github_url",
+        "is_draft",
         "status",
         "created_at",
     )
@@ -24,7 +26,7 @@ class ProjectAdmin(admin.ModelAdmin):
     )
 
     search_fields = (
-        "title",
+        "name",
         "description",
         "owner__email",
     )
@@ -56,7 +58,7 @@ class ProjectMembershipAdmin(admin.ModelAdmin):
     )
 
     search_fields = (
-        "project__title",
+        "project__name",
         "user__email",
     )
 

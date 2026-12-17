@@ -54,17 +54,17 @@ urlpatterns = [
         name="skill-autocomplete",
     ),
     path(
-        "<int:pk>/skills/add/",
+        "<int:user_id>/skills/add/",
         add_skill_view,
         name="skill-add",
     ),
     path(
-        "<int:pk>/skills/<int:skill_id>/remove/",
+        "<int:user_id>/skills/<int:skill_id>/remove/",
         remove_skill_view,
         name="skill-remove",
     ),
     path(
-        "<int:pk>/",
+        "<int:user_id>/",
         profile_view,
         name="profile",
     ),
